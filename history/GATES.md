@@ -7,6 +7,7 @@ Scope: Prototype Ideator rebuilt as a Vici 2.0 exhibit at ViciDesign bc5a0e6, ca
 Copy this file to history/GATES.md in the repository, then write the history/*.mjs oracles it names (pilots write them; later threads copy the pilot's and adapt). Lint before working: node <unlazy>/scripts/gate-lint.mjs history/GATES.md. Run with --root . --cwd . from the repo root, ViciDesign cloned at ../ViciDesign at the pin.
 
 Row: kind prototype; card icon sparkle; language bilingual en-GB / de; live branch main.
+Amended 2026-12-07 20:33 UTC with Victor's go-ahead (decision card in the project thread): G3 leaves out tools/s3-annual-report.html, the fictional company's own annual report that the S3 PDFs are printed from (a source document, not a Vici page), and passes --storage-allow js/lang.js, the one module that stores the language choice.
 Notes: Reads the three challengers' strategy-challenge/1 reports (js/handoff.js, tests/handoff.mjs, fixture pi4-handoff.json) and writes prototype-ideas/1. Two HTML files: check both. Play in js/presenter.js. Attached to the project on 2026-12-07; if gh api still answers 403, attach it with add_repo (access push). README Version 0.4.0 (pre-1.0), so the rebuild is 1.0.0 (thread confirms with Victor's rule of 'new major').
 
 - [ ] G1: vici/dist and vici/assets equal ViciDesign's at the pinned commit, byte for byte, and ../ViciDesign is at that commit
@@ -20,7 +21,7 @@ Notes: Reads the three challengers' strategy-challenge/1 reports (js/handoff.js,
   EVIDENCE: pending
 
 - [ ] G3: check-page.mjs prints PAGE OK for every HTML file outside vici/ (covers legacyNameProblems, autoAdvanceProblems, guide, byline, writing, exhibits, counts, AI notice, storage, policy)
-  CHECK: sh -c 'for f in $(git ls-files "*.html" | grep -v ^vici/); do node ../ViciDesign/integrations/claude/skills/vici/scripts/check-page.mjs "$f" || exit 1; done; echo ALL PAGES OK'
+  CHECK: sh -c 'for f in $(git ls-files "*.html" | grep -v -e ^vici/ -e ^tools/s3-annual-report.html); do node ../ViciDesign/integrations/claude/skills/vici/scripts/check-page.mjs "$f" --storage-allow js/lang.js || exit 1; done; echo ALL PAGES OK'
   EXPECT: ALL PAGES OK
   EVIDENCE: pending
 

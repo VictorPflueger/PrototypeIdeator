@@ -52,7 +52,7 @@ Vici's type: Source Serif 4 for the claim, the figures and headings, Source Sans
 
 The screen is Vici's exhibit grid: header, main and foot, with main holding the head, the body and the decision bar. At 1920 × 1080 and 1280 × 720 a step shows its claim, its figures, its first exhibit and the decision bar without scrolling; the body scrolls inside its own box. At 375 px everything stacks in reading order and the scenario switch wraps. `tests/page.mjs layout` lays out every step at both sizes, in both themes and languages, and checks that no part covers another and every target is at least 40 px.
 
-The ideas are a grid of cards (`button.idea-card`), each with the idea's name, as the honeycomb's cells had it; once shortlisted a card carries its place, and on the report's cover its score. A card opens the idea's page in a drawer, which holds the issue it answers, its key figures and its ratings. The grid holds 1 to 10 ideas with no card over another, on screen and on the report's cover.
+The ideas are a grid of cards (`button.idea-card`), each with the idea's name, as each cell of 0.4.0 held it; once shortlisted a card carries its place, and on the report's cover its score. A card opens the idea's page in a drawer, which holds the issue it answers, its key figures and its ratings. The grid holds 1 to 10 ideas with no card over another, on screen and on the report's cover.
 
 ## Components
 
