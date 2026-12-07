@@ -654,6 +654,12 @@ export default {
   "panel.evidence": "Der Beleg",
   "panel.story": "Was die Agenten getan haben und was Sie tun",
   "panel.relation": "Die Abbildung ist der Beleg für die Aussage oben; dieser Teil sagt, was die Agenten getan haben und was Sie als Nächstes tun.",
+  "panel.relation.start": "Das Diagramm zeigt, was die Dokumente aufs Spiel setzen; hier wählen Sie das Unternehmen, das die Agenten lesen.",
+  "panel.relation.read": "Die Themenkarte zeigt jedes Thema mit seiner Fundstelle; hier steht, was der Leser getan hat und was Sie entscheiden.",
+  "panel.relation.ideate": "Die Karten sind die Ideen des Ideenfinders, jede mit ihrer Seite; hier steht, was er getan hat und was als Nächstes kommt.",
+  "panel.relation.score": "Die Abbildung zeigt die Werte als Diagramm, als Tabelle und in der Stabilitätsprüfung; hier ändern Sie die Gewichte.",
+  "panel.relation.shortlist": "Die Tabelle reiht die Ideen nach Wert; hier stehen Ihre drei Plätze und ihre Punkte.",
+  "panel.relation.report": "Der Bericht ist der Lauf auf Papier; hier steht, was der Autor geschrieben hat und was Sie speichern können.",
   "exhibit.no": "Abbildung {n}",
   "exhibit.source": "Quelle: die Zahlen der Engine für den Lauf auf dem Bildschirm.",
   "turn.region": "Sie sind dran",
@@ -669,6 +675,7 @@ export default {
   "ideate.source": "Quelle: die Ideen des Ideators, von KI geschrieben; die markierte Idee hat den besten gewichteten Wert der Engine.",
   "score.source": "Quelle: die gewichteten Werte der Engine aus den Bewertungen des Ideators, geprüft über {of} Rangfolgen.",
   "report.source": "Quelle: der Lauf auf dem Bildschirm; jede Zahl von der Engine, die Zusammenfassung vom Schreiber.",
+  "report.title.none": "Der Bericht ist fertig",
   "report.title.one": "Der Bericht ist fertig: 1 Idee in der Auswahl, {name}",
   "report.title.other": "Der Bericht ist fertig: {n} Ideen in der Auswahl, {name} vorn"
 };

@@ -122,12 +122,12 @@ export function evidencePanel(title, ...children) {
 }
 
 /** What the agents did and what you do: the other panel, labelled for what it is, with the one sentence that
-    says how the two panels relate (Vici checks it on every screen that shows both); relation: false leaves it out. */
+    says how the two panels relate (Vici checks it on every screen that shows both); relation: false leaves it out, and a step's name ("read") gives that step's own sentence. */
 export function storyPanel(...children) {
   const opts = children[0] && children[0].relation !== undefined && !(children[0] instanceof Node) ? children.shift() : {};
   return h("section", { class: "panel story", "data-vc-panel": "", "aria-label": t("panel.story") },
     h("p", { class: "vc-panel-label" }, t("panel.story")),
-    opts.relation !== false ? h("p", { class: "panels-relation", "data-vc-relation": "" }, t("panel.relation")) : null,
+    opts.relation !== false ? h("p", { class: "panels-relation", "data-vc-relation": "" }, typeof opts.relation === "string" ? t(`panel.relation.${opts.relation}`) : t("panel.relation")) : null,
     ...children);
 }
 

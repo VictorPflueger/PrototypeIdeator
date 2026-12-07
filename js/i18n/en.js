@@ -654,6 +654,12 @@ export default {
   "panel.evidence": "The evidence",
   "panel.story": "What the agents did and what you do",
   "panel.relation": "The exhibit is the evidence for the claim above; this panel says what the agents did and what you do next.",
+  "panel.relation.start": "The chart is what the documents put at stake; here you pick the company the agents read.",
+  "panel.relation.read": "The issue map holds each issue with where it was found; here, what the Reader did and your decision on each.",
+  "panel.relation.ideate": "The cards are the Ideator's ideas, each with its own page; here, what the Ideator did and what comes next.",
+  "panel.relation.score": "The exhibit shows the scores as a chart, a table and the stability check; here you change the weights.",
+  "panel.relation.shortlist": "The table ranks the ideas by score; here, your three places and their points.",
+  "panel.relation.report": "The report is the run on paper; here, what the Writer wrote and what you can save.",
   "exhibit.no": "Exhibit {n}",
   "exhibit.source": "Source: the engine's figures for the run on screen.",
   "turn.region": "Your turn",
@@ -669,6 +675,7 @@ export default {
   "ideate.source": "Source: the Ideator's ideas, written by AI; the marked idea scores highest, by the engine's weighted score.",
   "score.source": "Source: the engine's weighted scores from the Ideator's ratings, checked across {of} rankings.",
   "report.source": "Source: the run on screen; every figure from the engine, the summary from the Writer.",
+  "report.title.none": "The report is ready",
   "report.title.one": "The report is ready: 1 idea shortlisted, {name}",
   "report.title.other": "The report is ready: {n} ideas shortlisted, {name} first"
 };

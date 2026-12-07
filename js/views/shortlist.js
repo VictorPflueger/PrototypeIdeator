@@ -67,6 +67,6 @@ export function renderShortlist(ctx) {
     ? turnBar({ kind: "next", text: t("short.turn.after"), action: { label: t("short.next"), icon: "arrow-right", onClick: ctx.onNext } })
     : turnBar({ kind: "decision", text: t("short.turn"), action: { label: t("short.action"), icon: "memo", disabled: !picks.length, reason: picks.length ? null : t("short.none"), onClick: ctx.onWrite } });
   return h("div", { class: "step", dataset: { step: "shortlist" } },
-    storyPanel(...heading(title, lead), summary, action),
+    storyPanel({ relation: "shortlist" }, ...heading(title, lead), summary, action),
     evidencePanel({ title: t("short.panel"), source: t("score.source", { of: run.stability.of }) }, table));
 }

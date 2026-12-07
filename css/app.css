@@ -47,7 +47,9 @@
 .kpi[data-state="waiting"] .vc-stat__value { color: var(--vc-text-subtle); }
 
 /* ---- the body: the evidence on the left, what the agents did on the right --------------------------------- */
-.stage:focus { outline: none; }
+.stage:focus:not(:focus-visible) { outline: none; }
+/* The body scrolls, so the keyboard reaches it: its ring shows inside its edge (WCAG 2.4.7). */
+.stage:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-focus); outline-offset: calc(-1 * var(--vc-stroke-focus)); }
 /* Each step's view is a wrapper the body's grid looks through, so its two panels are the body's columns. */
 .stage > .step { display: contents; }
 .panel { min-width: 0; }

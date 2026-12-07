@@ -42,8 +42,9 @@ export function renderReport(ctx) {
   // At 1280 × 720 the story holds the step's words and the bar; what a live run cost and Save run as
   // simulation stand with the report they belong to.
   return h("div", { class: "step", dataset: { step: "report" } },
-    storyPanel(
-      ...heading(tn("report.title", ctx.run.shortlist.picks.length, { name: ctx.run.ideas.find((i) => i.id === ctx.run.shortlist.picks[0]?.idea)?.name || "" }), t("report.lead")),
+    storyPanel({ relation: "report" },
+      // A run that stopped before the ideas has no shortlist: the claim then says only that the report is ready.
+      ...heading(ctx.run.shortlist.picks.length ? tn("report.title", ctx.run.shortlist.picks.length, { name: ctx.run.ideas.find((i) => i.id === ctx.run.shortlist.picks[0]?.idea)?.name || "" }) : t("report.title.none"), t("report.lead")),
       agentLine(live?.agentExtra ? `${t("report.agent")} ${live.agentExtra}` : t("report.agent")),
       unchecked.size ? uncheckedNote() : null,
       turn),

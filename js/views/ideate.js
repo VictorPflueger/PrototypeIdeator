@@ -69,7 +69,7 @@ export function renderIdeate(ctx) {
   const cov = run.figures.covered;
   const title = cov.covered === n && cov.of === n ? tn("ideate.title.each", n) : tn("ideate.title", n, { covered: cov.covered, of: cov.of });
   return h("div", { class: "step", dataset: { step: "ideate" } },
-    storyPanel(
+    storyPanel({ relation: "ideate" },
       ...heading(title, t("ideate.lead")),
       agentLine(ctx.agentExtra ? `${tn("ideate.agent", n)} ${ctx.agentExtra}` : tn("ideate.agent", n)),
       ctx.unchecked ? uncheckedNote() : null,

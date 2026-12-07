@@ -151,7 +151,7 @@ export function renderRead(ctx) {
   const lead = ctx.ideated ? t("read.lead.done") : run.proposals.length ? tn("read.lead", run.proposals.length) : t("read.lead.none");
   const action = { label: t("read.action"), icon: "sparkle", onClick: ctx.onIdeas };
   return h("div", { class: "step", dataset: { step: "read" } },
-    storyPanel(
+    storyPanel({ relation: "read" },
       ...heading(title, lead),
       agentLine(ctx.agentText),
       ctx.ideated

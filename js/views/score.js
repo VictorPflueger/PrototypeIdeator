@@ -103,7 +103,7 @@ export function renderScore(ctx) {
       h("span", {}, h("span", { class: `vc-icon vc-icon--${icon}`, "aria-hidden": "true" }), t(`score.view.${v}`)))));
   const atDefault = CRITERIA.every((c) => ctx.draft[c] === DEFAULT_WEIGHTS[c]);
   return h("div", { class: "step", dataset: { step: "score" } },
-    storyPanel(
+    storyPanel({ relation: "score" },
       ...heading(t("score.title", { name: top.name, count: firsts, of: run.stability.of }), ctx.weightsOpen ? null : t("score.lead", { of: run.stability.of })),
       h("div", { class: "score-actions" },
         h("button", { type: "button", class: "vc-button vc-button--secondary", id: "btn-weights", "aria-expanded": String(!!ctx.weightsOpen), "aria-controls": "weights", dataset: { action: "toggle-weights" }, on: { click: ctx.onToggleWeights } },

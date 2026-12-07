@@ -96,7 +96,7 @@ export function renderStart(ctx) {
   const started = !ctx.idle;
   const stake = run.figures.atStake.eur;
   return h("div", { class: "step", dataset: { step: "start" } },
-    storyPanel({ relation: true },
+    storyPanel({ relation: "start" },
       ...heading(t(`scenario.${sc.id}.title`, { stake: stake === null ? "…" : fmtEurCompact(stake, lang) }), t("p.strip")),
       picker,
       h("h2", { class: "story-h" }, t("start.documents")),
