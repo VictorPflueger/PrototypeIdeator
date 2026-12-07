@@ -24,15 +24,15 @@ function stakeCell(issue, groupValue, lang) {
     h("strong", {}, fmtEurCompact(groupValue ?? issue.eur_year_expected, lang)),
     fromGroup ? h("span", { class: "stake-sub" }, t("read.largest")) : null,
     !fromGroup && typeof issue.eur_year_low === "number" ? h("span", { class: "stake-sub" }, fmtEurRange(issue.eur_year_low, issue.eur_year_high, lang)) : null,
-    issue.estimate ? h("span", { class: "vc-tag vc-tag--feature vc-tag--sm ai-tag", title: issue.eur_basis || "" }, h("span", { class: "vc-icon vc-icon--sparkle", "aria-hidden": "true" }), t("read.aiEstimate")) : null);
+    issue.estimate ? h("span", { class: "vc-tag vc-tag--feature vc-tag--sm ai-tag" }, h("span", { class: "vc-icon vc-icon--sparkle", "aria-hidden": "true" }), t("read.aiEstimate")) : null);
 }
 
 /** Where an issue was found: the challenger, or the document and page with the quote. */
 function foundCell(issue) {
-  // A challenger's issue: its short tag ("Canvas"); the full name goes to screen readers and the tooltip.
+  // A challenger's issue: its short tag ("Canvas"), with the full name for screen readers.
   if (issue.source?.kind === "handoff") {
     const name = issue.source.tool.name;
-    return h("span", { class: "found" }, h("span", { class: "vc-tag vc-tag--sm", title: name }, toolShort(issue.source.tool.type), h("span", { class: "vc-visually-hidden" }, `, ${name}`)));
+    return h("span", { class: "found" }, h("span", { class: "vc-tag vc-tag--sm" }, toolShort(issue.source.tool.type), h("span", { class: "vc-visually-hidden" }, `, ${name}`)));
   }
   const q = issue.quotes?.[0];
   return h("span", { class: "found" },
@@ -86,6 +86,8 @@ function decisionCell(issue, { kept, onDecide, label }) {
  */
 export function issueTable({ issues, proposals, groupValueOf, onDecide, lang, unchecked = null }) {
   const kept = issues.filter((i) => i.status === "kept");
+  // The exhibit's one point: the kept issue that puts the most at stake a year.
+  const point = kept.map((i) => ({ id: i.id, v: groupValueOf(i.id) ?? i.eur_year_expected })).filter((x) => typeof x.v === "number").sort((a, b) => b.v - a.v)[0]?.id || null;
   const why = new Map(proposals.flatMap((p) => p.merged.map((id) => [id, { keep: p.keep, why: p.why }])));
   const rows = [];
   const order = [...issues.filter((i) => i.status !== "merged"), ...issues.filter((i) => i.status === "merged" && !issues.some((k) => k.id === i.merged_into && k.status === "kept"))];
@@ -97,7 +99,7 @@ export function issueTable({ issues, proposals, groupValueOf, onDecide, lang, un
     const proposed = why.get(issue.id);
     const into = issue.status === "merged" ? issues.find((k) => k.id === issue.merged_into) : null;
     const kpis = (issue.kpis || []).map((k) => (k.today ? `${k.name}: ${k.today}` : k.name)).join(" · ");
-    return h("tr", { class: ["issue-row", `issue-row--${issue.status}`, member ? "issue-row--member" : ""], dataset: { issue: issue.id } },
+    return h("tr", { class: ["issue-row", `issue-row--${issue.status}`, member ? "issue-row--member" : "", issue.id === point ? "is-point" : ""], dataset: { issue: issue.id } },
       h("th", { scope: "row", class: "issue-cell" },
         h("span", { class: "issue-title" }, issue.title, unchecked && unchecked.has(issue.id) ? uncheckedTag() : null),
         // One line of context under the title: where it was found, its area and the KPIs it names.
@@ -106,7 +108,9 @@ export function issueTable({ issues, proposals, groupValueOf, onDecide, lang, un
         // A merged issue drawn under the issue it joined needs no words to say so; one listed apart does.
         issue.status === "merged" && into && !member ? h("span", { class: "issue-status" }, t("read.mergedInto", { title: into.title })) : null,
         issue.status === "merged" && proposed && proposed.keep === issue.merged_into ? h("span", { class: "issue-why" }, h("span", { class: "vc-tag vc-tag--feature vc-tag--sm ai-tag" }, h("span", { class: "vc-icon vc-icon--sparkle", "aria-hidden": "true" }), t("ai.tag")), proposed.why) : null,
-        issue.status === "parked" ? h("span", { class: "issue-status" }, t("read.parkedBecause", { reason: issue.park_reason || t("read.reason.scope") })) : null),
+        issue.status === "parked" ? h("span", { class: "issue-status" }, t("read.parkedBecause", { reason: issue.park_reason || t("read.reason.scope") })) : null,
+        // An AI estimate says on what it rests, on the screen: a projector shows no tooltip.
+        issue.estimate && issue.eur_basis ? h("span", { class: "issue-basis" }, t("read.basis", { basis: issue.eur_basis })) : null),
       issue.status === "kept" ? stakeCell(issue, groupValueOf(issue.id), lang) : stakeCell(issue, null, lang),
       decisionCell(issue, { kept, onDecide, label: t("read.decisionFor", { title: issue.title }) }));
   }
@@ -153,7 +157,7 @@ export function renderRead(ctx) {
       ctx.ideated
         ? turnBar({ kind: "next", text: t("read.turn.after"), action: { label: t("read.next"), icon: "arrow-right", onClick: ctx.onNext } })
         : turnBar({ kind: "turn", text: t("read.turn"), action })),
-    evidencePanel(t("read.panel"),
+    evidencePanel({ title: t("read.panel"), source: run.documents.length ? tn("read.source", run.documents.length) : t("read.source.none") },
       issueTable({ issues: run.issues, proposals: run.proposals, groupValueOf: ctx.groupValueOf, onDecide: ctx.onDecide, lang, unchecked: ctx.unchecked }),
       sourceList(run.issues, lang)));
 }

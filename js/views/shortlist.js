@@ -27,7 +27,7 @@ export function renderShortlist(ctx) {
   const names = namesOf(run);
   const picks = ctx.picks;
   const first = picks[0] ? names.ideaName(picks[0]) : "";
-  const title = ctx.decided ? tn("short.title.done", picks.length, { name: first }) : t("short.title");
+  const title = ctx.decided ? tn("short.title.done", picks.length, { name: first }) : t("short.title", { n: run.ideas.length });
   const lead = ctx.decided ? t("short.lead.done") : t("short.lead");
   const summary = h("ol", { class: "pick-summary", "aria-label": t("short.yours") }, [0, 1, 2].map((k) => h("li", { class: picks[k] ? "" : "is-empty" },
     h("span", { class: "pick-place" }, t("short.placeLong", { n: k + 1 })),
@@ -47,7 +47,7 @@ export function renderShortlist(ctx) {
         const idea = run.ideas.find((i) => i.id === r.id);
         const place = picks.indexOf(r.id) + 1;
         const issue = names.keptOf(idea.issues[0]) || names.issue(idea.issues[0]);
-        return h("tr", { class: place ? "is-pick" : "", dataset: { idea: r.id } },
+        return h("tr", { class: [place ? "is-pick" : "", place === 1 ? "is-point" : ""], dataset: { idea: r.id } },
           h("td", { class: "vc-num" }, String(r.rank)),
           h("th", { scope: "row", class: "pick-idea" },
             h("button", { type: "button", class: "link-button", dataset: { action: "open-idea" }, on: { click: () => ctx.onOpen(r.id) } }, idea.name),
@@ -68,5 +68,5 @@ export function renderShortlist(ctx) {
     : turnBar({ kind: "decision", text: t("short.turn"), action: { label: t("short.action"), icon: "memo", disabled: !picks.length, reason: picks.length ? null : t("short.none"), onClick: ctx.onWrite } });
   return h("div", { class: "step", dataset: { step: "shortlist" } },
     storyPanel(...heading(title, lead), summary, action),
-    evidencePanel(t("short.panel"), table));
+    evidencePanel({ title: t("short.panel"), source: t("score.source", { of: run.stability.of }) }, table));
 }

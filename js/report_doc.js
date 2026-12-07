@@ -10,7 +10,7 @@ import { t, tn } from "./i18n/index.js";
 import { fmtScore, fmtEur, fmtEurCompact, fmtEurRange, fmtInt, fmtDate } from "./format.js";
 import { renderFacts } from "./facts.js";
 import { CRITERIA, DEFAULT_WEIGHTS } from "./engine.js";
-import { honeycomb, scoreChart } from "./charts.js";
+import { ideaGrid, scoreChart } from "./charts.js";
 import { ideaPage } from "./views/ideate.js";
 import { namesOf, uncheckedTag, uncheckedNote } from "./views/common.js";
 import { APP } from "./config.js";
@@ -96,7 +96,7 @@ export function reportDoc(run, meta) {
   ].filter(Boolean);
   const cover = h("section", { class: "vc-report__page vc-report__cover rep-cover", "aria-labelledby": `${P}-title` },
     h("p", { class: "vc-report__brand" },
-      h("span", { class: "vc-cell vc-cell--sm vc-cell--lilac", "aria-hidden": "true" }, h("span", { class: "vc-icon vc-icon--sparkle" })),
+      h("span", { class: "vc-icon vc-icon--sparkle", "aria-hidden": "true" }),
       h("span", {}, APP.name)),
     h("div", { class: "vc-report__heading" },
       h(`h${L}`, { class: "vc-report__title", id: `${P}-title` }, hasIdeas ? tn("rep.title", ideas.length, { company }, lang) : tr("rep.titleIssues", { company })),
@@ -104,7 +104,7 @@ export function reportDoc(run, meta) {
       h("p", { class: "rep-tags" },
         h("span", { class: "vc-tag vc-tag--feature" }, h("span", { class: "vc-icon vc-icon--sparkle", "aria-hidden": "true" }), tr("rep.ai")),
         run.company?.fictional ? h("span", { class: "vc-tag" }, tr("fiction.tag")) : null),
-      hasIdeas ? honeycomb(byRank, { picks, still: true, scores, label: tr("rep.comb"), lang }) : null),
+      hasIdeas ? ideaGrid(byRank, { picks, still: true, scores, point: picks[0] || byRank[0]?.id, label: tr("rep.comb"), lang }) : null),
     h("dl", { class: "vc-report__meta" }, metaRows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
 
   // ---- 2 The short version ----------------------------------------------------------------------------------
@@ -322,7 +322,7 @@ export function reportDoc(run, meta) {
         h("img", { class: "vc-platform-mark", src: "vici/assets/marks/linkedin.png", alt: "", width: "840", height: "779" }),
         h("span", { class: "vc-visually-hidden" }, tr("p.byline.linkedin"))),
       h("a", { class: "vc-byline__icon", href: WEBSITE, rel: "author noopener", target: "_blank", "aria-label": tr("p.byline.website") },
-        h("span", { class: "vc-icon vc-icon--globe-hex", "aria-hidden": "true" }))));
+        h("span", { class: "vc-icon vc-icon--globe", "aria-hidden": "true" }))));
 
   const notice = meta.stopped ? tr(`rep.stopped.${meta.stopped.reason}`, { agent: tr(`rep.agent.${meta.stopped.agent || "writer"}`) }) : null;
   return h("article", {

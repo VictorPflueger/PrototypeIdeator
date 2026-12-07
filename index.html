@@ -8,8 +8,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Prototype Ideator: AI agents read documents about a company, map its business issues and KPIs, and propose agentic-AI prototypes that each improve a named KPI. Code scores and ranks them; a person shortlists the one to build.">
-  <title>Prototype Ideator: from documents to agentic-AI prototypes worth building</title>
+  <meta name="description" content="Prototype Ideator: AI agents read documents about a company, map its business issues and key performance indicators (KPIs), and propose agentic AI prototypes that each improve a named indicator. Code scores and ranks them; a person shortlists the one to build.">
+  <title>Prototype Ideator: from documents to agentic AI prototypes worth building</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vici/dist/vici.min.css">
   <link rel="stylesheet" href="css/app.css">
@@ -17,106 +17,90 @@
   <script src="vici/dist/vici.js" defer></script>
   <script type="module" src="js/main.js"></script>
 </head>
-<body class="app-shell">
+<body class="vc-screen app-shell">
   <!-- The texts below are the English defaults: an element that names its key in data-i18n (or
        data-i18n-attr for attributes) gets its words from js/i18n/, in English or German. -->
-  <a class="vc-skip-link" href="#stage" data-i18n="p.skip">Skip to the step on screen</a>
+  <a class="vc-skip-link" href="#main" data-i18n="p.skip">Skip to the step on screen</a>
 
-  <header class="app-header">
-    <div class="brand">
-      <span class="vc-cell vc-cell--lilac" aria-hidden="true"><span class="vc-icon vc-icon--sparkle"></span></span>
-      <span data-i18n="app.name" class="brand-name">Prototype Ideator</span>
-    </div>
-
-    <div class="header-actions">
+  <!-- The band: the name with its icon, SIMULATION or LIVE, the run's six steps with the current one
+       marked, Run it live after the steps (with the AI notice beside it while a live run can start),
+       How it works, the language switch and the theme. -->
+  <header class="vc-header">
+    <div class="vc-header__inner">
+      <span class="vc-header__brand"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span><span data-i18n="app.name">Prototype Ideator</span></span>
       <span class="vc-tooltip-anchor">
         <span class="vc-tag vc-tag--lg mode-tag" id="mode-tag" data-mode="simulation" tabindex="0" aria-describedby="tip-mode"><span id="mode-text">SIMULATION</span></span>
         <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-mode" data-i18n="p.mode.tip">A replay of recorded agent answers through the real scoring rules. It calls no model. Run it live calls Claude with your own key.</span>
       </span>
-      <!-- One guide per language, each with its own button; js/lang.js shows the page's. -->
-      <button type="button" class="vc-button vc-button--secondary guide-open" data-vc-guide-open="guide-en" lang="en"><span class="vc-icon vc-icon--info" aria-hidden="true"></span>How it works</button>
-      <button type="button" class="vc-button vc-button--secondary guide-open" data-vc-guide-open="guide-de" lang="de" hidden><span class="vc-icon vc-icon--info" aria-hidden="true"></span>So funktioniert's</button>
-      <div class="vc-button-group lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label:p.lang">
-        <button type="button" class="vc-button vc-button--secondary lang-option" data-lang="en" lang="en" title="English" aria-pressed="true">EN</button>
-        <button type="button" class="vc-button vc-button--secondary lang-option" data-lang="de" lang="de" title="Deutsch" aria-pressed="false">DE</button>
+      <ol class="vc-stepper steps" id="steps" aria-label="The run" data-i18n-attr="aria-label:p.steps">
+        <li class="vc-step vc-step--current" data-step="start"><button type="button" class="vc-step__button" aria-current="step"><span class="vc-step__marker">1</span><span class="vc-step__label"><span data-i18n="p.step.start">Start</span><span class="vc-step__hint"></span></span></button></li>
+        <li class="vc-step" data-step="read"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker">2</span><span class="vc-step__label"><span data-i18n="p.step.read">Read</span><span class="vc-step__hint"></span></span></button></li>
+        <li class="vc-step" data-step="ideate"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker">3</span><span class="vc-step__label"><span data-i18n="p.step.ideate">Ideate</span><span class="vc-step__hint"></span></span></button></li>
+        <li class="vc-step" data-step="score"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker">4</span><span class="vc-step__label"><span data-i18n="p.step.score">Score</span><span class="vc-step__hint"></span></span></button></li>
+        <li class="vc-step" data-step="shortlist"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker">5</span><span class="vc-step__label"><span data-i18n="p.step.shortlist">Shortlist</span><span class="vc-step__hint"></span></span></button></li>
+        <li class="vc-step" data-step="report"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker">6</span><span class="vc-step__label"><span data-i18n="p.step.report">Report</span><span class="vc-step__hint"></span></span></button></li>
+      </ol>
+      <div class="live-group">
+        <button type="button" class="vc-button vc-button--secondary vc-button--sm live-button" id="btn-live" data-vc-live><span class="vc-icon vc-icon--key" aria-hidden="true"></span><span data-i18n="p.live">Run it live</span></button>
+        <span class="vc-tag vc-tag--feature ai-notice" id="ai-notice" hidden><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span><span data-i18n="p.ai">You are interacting with an AI system</span></span>
       </div>
-      <span class="vc-tooltip-anchor">
-        <button type="button" class="vc-icon-button" data-vc-theme-toggle aria-labelledby="tip-theme"><span class="vc-icon vc-icon--moon vc-when-light" aria-hidden="true"></span><span class="vc-icon vc-icon--sun vc-when-dark" aria-hidden="true"></span></button>
-        <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-theme" data-i18n="p.theme">Dark or light theme</span>
-      </span>
-    </div>
-
-    <!-- The four key figures. data-vc-kpi names each in English, data-vc-kpi-de in German; each guide
-         explains them in a row of its How it works chapter. They answer first: a scenario shows its
-         figures before it plays; until there is a run, each shows the ellipsis and what it waits for. -->
-    <div class="kpis" role="group" aria-label="Key figures" data-i18n-attr="aria-label:p.kpis">
-      <div class="kpi vc-stat" id="kpi-stake" data-vc-kpi="At stake a year" data-vc-kpi-de="Pro Jahr auf dem Spiel" data-state="waiting">
-        <p class="vc-stat__label" data-i18n="kpi.atStake.label">At stake a year</p>
-        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s><span class="kpi-value">…</span></p>
-        <p class="vc-stat__note kpi-note" data-i18n="kpi.atStake.wait">after reading the files</p>
-      </div>
-      <div class="kpi vc-stat" id="kpi-covered" data-vc-kpi="Issues covered" data-vc-kpi-de="Abgedeckte Themen" data-state="waiting">
-        <p class="vc-stat__label" data-i18n="kpi.covered.label">Issues covered</p>
-        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s><span class="kpi-value">…</span></p>
-        <p class="vc-stat__note kpi-note" data-i18n="kpi.covered.wait">after the ideas</p>
-      </div>
-      <div class="kpi vc-stat" id="kpi-top" data-vc-kpi="Top score" data-vc-kpi-de="Bester Wert" data-state="waiting">
-        <p class="vc-stat__label" data-i18n="kpi.top.label">Top score</p>
-        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s><span class="kpi-value">…</span></p>
-        <p class="vc-stat__note kpi-note" data-i18n="kpi.top.wait">out of 5, after the ideas</p>
-      </div>
-      <div class="kpi vc-stat" id="kpi-cost" data-vc-kpi="Session cost" data-vc-kpi-de="Sitzungskosten" data-state="waiting">
-        <p class="vc-stat__label" data-i18n="kpi.cost.label">Session cost</p>
-        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s><span class="kpi-value">…</span></p>
-        <p class="vc-stat__note kpi-note" data-i18n="kpi.cost.wait">measured once the agents run</p>
+      <div class="vc-header__actions">
+        <!-- One guide per language, each with its own button; js/lang.js shows the page's. -->
+        <button type="button" class="vc-button vc-button--secondary vc-button--sm guide-open" data-vc-guide-open="guide-en" lang="en"><span class="vc-icon vc-icon--info" aria-hidden="true"></span>How it works</button>
+        <button type="button" class="vc-button vc-button--secondary vc-button--sm guide-open" data-vc-guide-open="guide-de" lang="de" hidden><span class="vc-icon vc-icon--info" aria-hidden="true"></span>So funktioniert's</button>
+        <div class="vc-button-group lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label:p.lang">
+          <button type="button" class="vc-button vc-button--secondary vc-button--sm lang-option" data-lang="en" lang="en" aria-label="English" aria-pressed="true">English</button>
+          <button type="button" class="vc-button vc-button--secondary vc-button--sm lang-option" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="false">Deutsch</button>
+        </div>
+        <span class="vc-tooltip-anchor">
+          <button type="button" class="vc-icon-button" data-vc-theme-toggle aria-labelledby="tip-theme"><span class="vc-icon vc-icon--moon vc-when-light" aria-hidden="true"></span><span class="vc-icon vc-icon--sun vc-when-dark" aria-hidden="true"></span></button>
+          <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-theme" data-i18n="p.theme">Dark or light theme</span>
+        </span>
       </div>
     </div>
   </header>
 
-  <!-- What the prototype does and how real its data is, beside the byline. -->
-  <div class="intro">
-    <p class="intro-text" data-i18n="p.strip">AI agents read your documents, map the business issues and propose agentic-AI prototypes that each improve a named KPI, scored so you can choose one to build. The simulation uses fictional companies; a live run uses your documents and your Claude key.</p>
-    <p class="vc-byline">
-      <span class="vc-byline__label" data-i18n="p.byline.label">Built by</span>
-      <a class="vc-byline__person" href="https://www.linkedin.com/in/victorpflueger" rel="author noopener" target="_blank">
-        <span class="vc-avatar vc-avatar--xs"><img src="vici/assets/brand/portrait-96.jpg" alt="" width="96" height="96"></span>
-        <span class="vc-byline__name">Victor Pflüger</span>
-        <img class="vc-platform-mark" src="vici/assets/marks/linkedin.png" alt="" width="840" height="779">
-        <span class="vc-visually-hidden" data-i18n="p.byline.linkedin"> on LinkedIn (opens in a new tab)</span>
-      </a>
-      <span class="vc-tooltip-anchor">
-        <a class="vc-byline__icon" href="https://victorpflueger.github.io/VIP/index.html" rel="author noopener" target="_blank" aria-label="Victor Pflüger's website (opens in a new tab)" data-i18n-attr="aria-label:p.byline.website"><span class="vc-icon vc-icon--globe-hex" aria-hidden="true"></span></a>
-        <span class="vc-tooltip vc-tooltip--bottom" aria-hidden="true" data-i18n="p.byline.tip">Website</span>
-      </span>
-    </p>
-  </div>
-
-  <!-- The step bar: Play, Back, the six steps, Next, then Run it live with the AI notice beside it. -->
-  <nav class="stepbar" aria-label="Steps" data-i18n-attr="aria-label:p.steps">
-    <button type="button" class="vc-button vc-button--secondary play" id="btn-play" data-state="play"><span class="vc-icon vc-icon--play" aria-hidden="true"></span><span id="play-text" data-i18n="p.play">Play</span></button>
-    <button type="button" class="vc-button vc-button--ghost stepbar-back" id="btn-back" disabled><span class="vc-icon vc-icon--chevron-left" aria-hidden="true"></span><span data-i18n="p.back">Back</span></button>
-    <ol class="vc-stepper steps" id="steps">
-      <li class="vc-step vc-step--current" data-step="start"><button type="button" class="vc-step__button" aria-current="step"><span class="vc-step__marker" aria-hidden="true">1</span><span class="vc-step__label"><span data-i18n="p.step.start">Start</span><span class="vc-step__hint"></span></span></button></li>
-      <li class="vc-step" data-step="read"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker" aria-hidden="true">2</span><span class="vc-step__label"><span data-i18n="p.step.read">Read</span><span class="vc-step__hint"></span></span></button></li>
-      <li class="vc-step" data-step="ideate"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker" aria-hidden="true">3</span><span class="vc-step__label"><span data-i18n="p.step.ideate">Ideate</span><span class="vc-step__hint"></span></span></button></li>
-      <li class="vc-step" data-step="score"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker" aria-hidden="true">4</span><span class="vc-step__label"><span data-i18n="p.step.score">Score</span><span class="vc-step__hint"></span></span></button></li>
-      <li class="vc-step" data-step="shortlist"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker" aria-hidden="true">5</span><span class="vc-step__label"><span data-i18n="p.step.shortlist">Shortlist</span><span class="vc-step__hint"></span></span></button></li>
-      <li class="vc-step" data-step="report"><button type="button" class="vc-step__button" disabled><span class="vc-step__marker" aria-hidden="true">6</span><span class="vc-step__label"><span data-i18n="p.step.report">Report</span><span class="vc-step__hint"></span></span></button></li>
-    </ol>
-    <button type="button" class="vc-button vc-button--secondary stepbar-next" id="btn-next" disabled><span data-i18n="p.next">Next</span><span class="vc-icon vc-icon--chevron-right" aria-hidden="true"></span></button>
-    <div class="live-group">
-      <button type="button" class="vc-button vc-button--outline live-button" id="btn-live" data-vc-live><span class="vc-icon vc-icon--key" aria-hidden="true"></span><span data-i18n="p.live">Run it live</span></button>
-      <span class="vc-tag vc-tag--feature ai-notice"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span><span data-i18n="p.ai">You are interacting with an AI system</span></span>
-    </div>
-  </nav>
-
   <p class="vc-visually-hidden" id="announce" aria-live="polite"></p>
 
-  <!-- The stage: one step at a time, the story on the left and its evidence on the right. js/presenter.js
-       draws each step from the run; until the page has started, the boot screen covers it. -->
-  <main id="stage" class="stage" tabindex="-1"></main>
+  <!-- The screen: the claim of the step on screen with the key figures beside it, the exhibits (the evidence
+       on the left, what the agents did on the right), and the decision bar. js/presenter.js draws each step
+       from the run into #claim, #stage and #turn-slot; until the page has started, the boot screen covers it. -->
+  <main class="vc-screen__main" id="main" tabindex="-1">
+    <section class="vc-screen__head" aria-label="This step" data-i18n-attr="aria-label:p.thisStep">
+      <div class="claim-box" id="claim">
+        <h1 class="vc-claim step-title" id="step-title" tabindex="-1" data-i18n="app.name">Prototype Ideator</h1>
+        <p class="step-lead" data-i18n="p.strip">AI agents read your documents, map the business issues and propose agentic AI prototypes that each improve a named key performance indicator (KPI), scored so you can choose one to build. The simulation uses fictional companies; a live run uses your documents and your Claude key.</p>
+      </div>
+      <!-- The four key figures. data-vc-kpi names each in English, data-vc-kpi-de in German; each guide
+           explains them in a row of its How it works chapter. They answer first: a scenario shows its
+           figures as soon as it opens; until there is a run, each shows the ellipsis and what it waits for. -->
+      <div class="vc-figures kpis" role="group" aria-label="Key figures" data-i18n-attr="aria-label:p.kpis">
+    <div class="kpi vc-stat" id="kpi-stake" data-vc-kpi="At stake a year" data-vc-kpi-de="Pro Jahr auf dem Spiel" data-state="waiting">
+        <p class="vc-stat__label" data-i18n="kpi.atStake.label">At stake a year</p>
+        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s>…</p>
+        <p class="vc-stat__note kpi-note" data-i18n="kpi.atStake.wait">after reading the files</p>
+      </div>
+      <div class="kpi vc-stat" id="kpi-covered" data-vc-kpi="Issues covered" data-vc-kpi-de="Abgedeckte Themen" data-state="waiting">
+        <p class="vc-stat__label" data-i18n="kpi.covered.label">Issues covered</p>
+        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s>…</p>
+        <p class="vc-stat__note kpi-note" data-i18n="kpi.covered.wait">after the ideas</p>
+      </div>
+      <div class="kpi vc-stat" id="kpi-top" data-vc-kpi="Top score" data-vc-kpi-de="Bester Wert" data-state="waiting">
+        <p class="vc-stat__label" data-i18n="kpi.top.label">Top score</p>
+        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s>…</p>
+        <p class="vc-stat__note kpi-note" data-i18n="kpi.top.wait">out of 5, after the ideas</p>
+      </div>
+      <div class="kpi vc-stat" id="kpi-cost" data-vc-kpi="Session cost" data-vc-kpi-de="Sitzungskosten" data-state="waiting">
+        <p class="vc-stat__label" data-i18n="kpi.cost.label">Session cost</p>
+        <p class="vc-stat__value"><s class="vc-stat__was kpi-was" hidden></s>…</p>
+        <p class="vc-stat__note kpi-note" data-i18n="kpi.cost.wait">measured once the agents run</p>
+      </div>
+      </div>
+    </section>
+    <div class="vc-screen__body stage" id="stage" role="region" aria-label="Exhibits" data-i18n-attr="aria-label:p.exhibits"></div>
+    <div class="turn-slot" id="turn-slot"></div>
 
-  <!-- An idea's own page, opened from a cell of the honeycomb or a row of the score table. -->
+  <!-- An idea's own page, opened from a card of the idea grid or a row of the score table. -->
   <dialog class="vc-dialog vc-dialog--drawer idea-drawer" id="idea-drawer" aria-labelledby="idea-title">
     <header class="vc-dialog__header">
       <div class="idea-drawer__head">
@@ -153,7 +137,7 @@
     <div class="vc-dialog__body vc-live__body">
       <p class="vc-alert vc-alert--danger live-framed" id="live-framed" role="alert" hidden><span class="vc-icon vc-icon--error" aria-hidden="true"></span><span data-i18n="ld.framed">This page runs inside another page. Open it in its own tab to run it live; the simulation works here.</span></p>
       <section class="vc-live__part vc-live__key">
-        <label class="vc-label" for="live-key" data-i18n="ld.key">Your Claude API key</label>
+        <label class="vc-label" for="live-key" data-i18n="ld.key">Your key for Claude's API (programming interface)</label>
         <div class="vc-live__key-row">
           <input class="vc-input" id="live-key" type="password" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="sk-ant-…" aria-describedby="live-key-note live-key-msg">
           <button type="button" class="vc-icon-button" id="live-key-show" aria-controls="live-key" aria-pressed="false" aria-label="Show key" data-i18n-attr="aria-label:ld.key.show"><span class="vc-icon vc-icon--eye" aria-hidden="true"></span></button>
@@ -187,7 +171,7 @@
         <p class="vc-help" id="live-cap-help" data-i18n="ld.cap.help">The run stops before any request that could pass it.</p>
       </div>
       <label class="vc-checkbox vc-live__ack"><input type="checkbox" id="live-ack"> <span data-i18n="ld.ack">I will enter public information only: nothing confidential, personal or otherwise protected.</span></label>
-      <p class="vc-help live-pdfs" id="live-pdfs" data-i18n="ld.pdfs" hidden>This page can't look inside PDFs for private data: check them yourself.</p>
+      <p class="vc-help live-pdfs" id="live-pdfs" data-i18n="ld.pdfs" hidden>This page can't look inside PDFs (Portable Document Format files) for private data: check them yourself.</p>
       <div class="vc-alert vc-alert--warning vc-live__warning" id="live-warning" role="alert" hidden>
         <span class="vc-icon vc-icon--warning" aria-hidden="true"></span>
         <div><span data-i18n="ld.warning.lead">Usually private, found in what you entered:</span><ul id="live-warning-list"></ul><span data-i18n="ld.warning.tail">Remove it, or start the run if it is public.</span></div>
@@ -213,7 +197,7 @@
     <div class="vc-guide__chapters">
       <section class="vc-guide__chapter" data-vc-chapter="what" data-vc-nav="What it does">
         <h3>From a company's documents to prototypes worth building</h3>
-        <p class="vc-guide__lead">Give it a company's documents: a challenger's report, an annual report or notes on what hurts. AI agents map the issues and the KPIs behind them and propose prototypes. Code scores them, and you choose one to build.</p>
+        <p class="vc-guide__lead">Give it a company's documents: a challenger's report, an annual report or notes on what hurts. AI agents map the issues and the key performance indicators (KPIs) behind them and propose prototypes that code scores for you to choose one.</p>
         <div class="vc-table-wrap"><table class="vc-table vc-table--compact guide-steps">
           <caption>Six steps</caption>
           <tbody>
@@ -222,14 +206,14 @@
             <tr><th scope="row">Ideate</th><td>The Ideator proposes up to ten prototypes, each on its own page.</td></tr>
             <tr><th scope="row">Score</th><td>Code scores every idea on seven criteria and checks how stable the ranking is.</td></tr>
             <tr><th scope="row">Shortlist</th><td>You rank your top three.</td></tr>
-            <tr><th scope="row">Report</th><td>The Writer writes the summary, code fills in every figure, and the report saves as a PDF, an HTML file and an ideas file. A build brief turns a shortlisted idea into a new Claude project.</td></tr>
+            <tr><th scope="row">Report</th><td>The Writer writes the summary, code fills in every figure, and the report saves as a PDF (a print file), an HTML (web page) file and an ideas file. A build brief turns a shortlisted idea into a new Claude project.</td></tr>
           </tbody>
         </table></div>
         <p>It opens on Tidewell Lines, a fictional container carrier in Bremen: three challenger reports, <span data-fig="talk.issues">…</span> issues and <span data-fig="talk.ideas">…</span> ideas. Two more companies are one click away on the first screen.</p>
       </section>
       <section class="vc-guide__chapter" data-vc-chapter="how" data-vc-nav="How it works">
         <h3>Four figures follow the run from documents to decision</h3>
-        <p class="vc-guide__lead">Each tile answers first: a scenario shows its figures before it plays; a live run shows what each waits for. Code computes every figure, and a decision strikes the old value through beside the new one.</p>
+        <p class="vc-guide__lead">Each figure answers first: a scenario shows its values as soon as it opens; a live run shows what each waits for. Code computes every figure, and a decision strikes the old value through beside the new one.</p>
         <div class="vc-table-wrap"><table class="vc-table vc-table--compact guide-figures">
           <caption>Key figures, for Tidewell Lines</caption>
           <thead><tr><th scope="col">Figure</th><th scope="col">What it measures</th><th scope="col" class="vc-num">Value</th></tr></thead>
@@ -245,7 +229,7 @@
         <h3>Fictional companies, real rules, nothing kept</h3>
         <p class="vc-guide__lead">The simulation plays three fictional companies with recorded agent answers through the real scoring rules. Nothing is stored, and a reload ends the session.</p>
         <ul>
-          <li>The three companies and their own figures are invented, and some challenger reports are stand-ins that say so. What they say about the world, such as a law, a price or a deadline, is real and dated; the repository's DATA_SOURCES.md lists each source.</li>
+          <li>The three companies and their own figures are invented, and some challenger reports are stand-ins that say so. What they say about the world, such as a law, a price or a deadline, is real and dated; the list of data sources that comes with the prototype names each one.</li>
           <li>A replay calls no model and costs nothing. Code computes every score, rank and figure, the same way in a replay and in a live run.</li>
           <li>A live run sends your documents to Anthropic's API under your own key: one request a step, checked by code and sent back once if it breaks a rule, under the budget cap you set. One challenger's report reads without any request. With no web research, the model knows the world up to June 2026.</li>
           <li>The cost estimate assumes about four characters a token, 1,500 thinking tokens a step on Balanced and Thorough, and 1,500 to 3,000 text tokens plus 1,568 image tokens a PDF page. Thorough would cost <span data-fig="talk.thorough">…</span> for Tidewell Lines. Before a live run, the estimate takes the answers' sizes from the recorded runs and an assumed output rate, until the first live runs measure them. Costs convert at a fixed 0.894 euros a dollar.</li>
@@ -281,11 +265,11 @@
       </section>
       <section class="vc-guide__chapter" data-vc-chapter="present" data-vc-nav="How to present">
         <h3>Show it in five minutes</h3>
-        <p class="vc-guide__lead">Five steps, five minutes. Play walks the steps by itself and stops where you act; Space pauses while you talk, and a clicker's keys move.</p>
+        <p class="vc-guide__lead">Five steps, five minutes. Every step waits for you: the decision bar, the arrow keys or a clicker move on, never a timer.</p>
         <ol class="vc-guide__path">
           <li><strong>Point at the four figures.</strong> <span class="vc-guide__say">“Before anything runs, the figures say what is at stake for Tidewell Lines: <span data-fig="talk.atStake">…</span> a year.”</span> <span class="vc-guide__time">1 min</span></li>
           <li><strong>Read: three reports on one carrier.</strong> <span class="vc-guide__say">“Three challengers looked at the same company. The Reader merged the emission costs all three raise, and you keep, merge or park each issue.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Ideate: open one idea.</strong> <span class="vc-guide__say">“Each cell is a prototype tied to an issue and its KPIs. Here is <span data-fig="talk.top">…</span>: what the room would see, and how its agent works while a person decides.”</span> <span class="vc-guide__time">1.5 min</span></li>
+          <li><strong>Ideate: open one idea.</strong> <span class="vc-guide__say">“Each card is a prototype tied to an issue and its KPIs. Here is <span data-fig="talk.top">…</span>: what the room would see, and how its agent works while a person decides.”</span> <span class="vc-guide__time">1.5 min</span></li>
           <li><strong>Score: change a weight.</strong> <span class="vc-guide__say">“Weigh business value higher and watch the order. <span data-fig="talk.top">…</span> stays first in <span data-fig="talk.firsts">…</span> rankings.”</span> <span class="vc-guide__time">1 min</span></li>
           <li><strong>Shortlist, report and brief.</strong> <span class="vc-guide__say">“You rank your top three, and the report is ready to print for the room. One click turns the first pick into a build brief for a new Claude project.”</span> <span class="vc-guide__time">0.5 min</span></li>
         </ol>
@@ -306,7 +290,7 @@
     <div class="vc-guide__chapters">
       <section class="vc-guide__chapter" data-vc-chapter="what" data-vc-nav="Was er tut">
         <h3>Von den Dokumenten zu Prototypen, die sich lohnen</h3>
-        <p class="vc-guide__lead">Geben Sie ihm die Dokumente eines Unternehmens: den Bericht eines Challengers, einen Geschäftsbericht oder Notizen dazu, wo es hakt. KI-Agenten ordnen die Themen und Kennzahlen und schlagen Prototypen vor. Code bewertet sie, und Sie wählen einen zum Bauen.</p>
+        <p class="vc-guide__lead">Geben Sie ihm die Dokumente eines Unternehmens: den Bericht eines Challengers, einen Geschäftsbericht oder Notizen dazu, wo es hakt. Agenten mit KI ordnen Themen und Kennzahlen und schlagen Prototypen vor, die Code bewertet, damit Sie einen zum Bauen wählen.</p>
         <div class="vc-table-wrap"><table class="vc-table vc-table--compact guide-steps">
           <caption>Sechs Schritte</caption>
           <tbody>
@@ -315,14 +299,14 @@
             <tr><th scope="row">Ideen</th><td>Der Ideenfinder schlägt bis zu zehn Prototypen vor, jeden auf einer eigenen Seite.</td></tr>
             <tr><th scope="row">Bewerten</th><td>Code bewertet jede Idee nach sieben Kriterien und prüft, wie stabil die Rangfolge ist.</td></tr>
             <tr><th scope="row">Auswahl</th><td>Sie reihen Ihre drei Favoriten.</td></tr>
-            <tr><th scope="row">Bericht</th><td>Der Autor schreibt die Zusammenfassung, Code setzt jede Zahl ein, und der Bericht lässt sich als PDF, HTML-Datei und Ideendatei speichern. Ein Bau-Briefing macht aus einer Idee der Auswahl ein neues Claude-Projekt.</td></tr>
+            <tr><th scope="row">Bericht</th><td>Der Autor schreibt die Zusammenfassung, Code setzt jede Zahl ein, und der Bericht lässt sich als PDF, als HTML und als Ideendatei speichern. Ein Baubriefing macht aus einer Idee der Auswahl ein neues Projekt in Claude.</td></tr>
           </tbody>
         </table></div>
-        <p>Er beginnt mit Tidewell Lines, einer fiktiven Containerreederei in Bremen: drei Challenger-Berichte, <span data-fig="talk.issues">…</span> Themen und <span data-fig="talk.ideas">…</span> Ideen. Zwei weitere Unternehmen sind auf dem ersten Bildschirm einen Klick entfernt.</p>
+        <p>Er beginnt mit Tidewell Lines, einer fiktiven Containerreederei in Bremen: drei Berichte von Challengern, <span data-fig="talk.issues">…</span> Themen und <span data-fig="talk.ideas">…</span> Ideen. Zwei weitere Unternehmen sind auf dem ersten Bildschirm einen Klick entfernt.</p>
       </section>
       <section class="vc-guide__chapter" data-vc-chapter="how" data-vc-nav="So funktioniert's">
         <h3>Vier Kennzahlen begleiten den Lauf bis zur Entscheidung</h3>
-        <p class="vc-guide__lead">Jede Kachel antwortet zuerst: Ein Szenario zeigt seine Zahlen, bevor es abspielt; ein Live-Lauf zeigt, worauf jede wartet. Code berechnet jede Zahl, und eine Entscheidung streicht den alten Wert neben dem neuen durch.</p>
+        <p class="vc-guide__lead">Jede Kennzahl antwortet zuerst: Ein Szenario zeigt seine Werte, sobald es sich öffnet; ein Livelauf zeigt, worauf jede wartet. Code berechnet jede Zahl, und eine Entscheidung streicht den alten Wert neben dem neuen durch.</p>
         <div class="vc-table-wrap"><table class="vc-table vc-table--compact guide-figures">
           <caption>Kennzahlen, für Tidewell Lines</caption>
           <thead><tr><th scope="col">Kennzahl</th><th scope="col">Was sie misst</th><th scope="col" class="vc-num">Wert</th></tr></thead>
@@ -330,7 +314,7 @@
             <tr><th scope="row">Pro Jahr auf dem Spiel</th><td>Das Geld, das die behaltenen Themen pro Jahr aufs Spiel setzen, wie die Dokumente oder die Challenger es angeben, bei den Themen, die es angeben. Ein gebündeltes Thema zählt einmal, mit seinem größten Wert.</td><td class="vc-num"><span data-fig="kpi.atStake">…</span></td></tr>
             <tr><th scope="row">Abgedeckte Themen</th><td>Behaltene Themen, auf die mindestens eine Idee antwortet, von allen behaltenen Themen</td><td class="vc-num"><span data-fig="kpi.covered">…</span></td></tr>
             <tr><th scope="row">Bester Wert</th><td>Der höchste gewichtete Wert von 5; nach Ihrer Entscheidung Ihre erste Wahl und ihr Wert</td><td class="vc-num"><span data-fig="kpi.top">…</span></td></tr>
-            <tr><th scope="row">Sitzungskosten</th><td>Was die Modellaufrufe des Laufs kosten: für eine Wiedergabe mit der Einstellung Ausgewogen geschätzt, im Live-Lauf gegen Ihr Kostenlimit gemessen</td><td class="vc-num"><span data-fig="kpi.cost">…</span></td></tr>
+            <tr><th scope="row">Sitzungskosten</th><td>Was die Modellaufrufe des Laufs kosten: für eine Wiedergabe mit der Einstellung Ausgewogen geschätzt, im Livelauf gegen Ihr Kostenlimit gemessen</td><td class="vc-num"><span data-fig="kpi.cost">…</span></td></tr>
           </tbody>
         </table></div>
       </section>
@@ -338,10 +322,10 @@
         <h3>Fiktive Unternehmen, echte Regeln, nichts wird gespeichert</h3>
         <p class="vc-guide__lead">Die Simulation spielt drei fiktive Unternehmen mit aufgezeichneten Agentenantworten und den echten Bewertungsregeln ab. Nichts wird gespeichert, ein Neuladen beendet die Sitzung.</p>
         <ul>
-          <li>Die drei Unternehmen und ihre eigenen Zahlen sind erfunden, und einige Challenger-Berichte sind Platzhalter, die das sagen. Was sie über die Welt sagen, etwa ein Gesetz, ein Preis oder eine Frist, ist echt und datiert; DATA_SOURCES.md im Repository nennt jede Quelle.</li>
-          <li>Eine Wiedergabe ruft kein Modell auf und kostet nichts. Code berechnet jeden Wert, jeden Rang und jede Zahl, in der Wiedergabe wie im Live-Lauf.</li>
-          <li>Ein Live-Lauf schickt Ihre Dokumente unter Ihrem eigenen Schlüssel an Anthropics API: eine Anfrage je Schritt, von Code geprüft und bei einem Regelverstoß einmal zurückgeschickt, unter dem Kostenlimit, das Sie setzen. Den Bericht eines einzelnen Challengers liest er ohne Anfrage. Ohne Web-Recherche kennt das Modell die Welt bis Juni 2026.</li>
-          <li>Die Kostenschätzung nimmt rund vier Zeichen je Token an, 1.500 Denk-Tokens je Schritt bei Ausgewogen und Gründlich und je PDF-Seite 1.500 bis 3.000 Text-Tokens plus 1.568 Bild-Tokens. Gründlich kostete für Tidewell Lines <span data-fig="talk.thorough">…</span>. Vor einem Live-Lauf nimmt die Schätzung die Größe der Antworten aus den aufgezeichneten Läufen und eine angenommene Ausgaberate, bis die ersten Live-Läufe sie messen. Kosten werden zum festen Kurs von 0,894 Euro je Dollar umgerechnet.</li>
+          <li>Die drei Unternehmen und ihre eigenen Zahlen sind erfunden, und einige Berichte von Challengern sind Platzhalter, die das sagen. Was sie über die Welt sagen, etwa ein Gesetz, ein Preis oder eine Frist, ist echt und datiert; die Liste der Datenquellen, die zum Prototyp gehört, nennt jede Quelle.</li>
+          <li>Eine Wiedergabe ruft kein Modell auf und kostet nichts. Code berechnet jeden Wert, jeden Rang und jede Zahl, in der Wiedergabe wie im Livelauf.</li>
+          <li>Ein Livelauf schickt Ihre Dokumente unter Ihrem eigenen Schlüssel an Anthropics API: eine Anfrage je Schritt, von Code geprüft und bei einem Regelverstoß einmal zurückgeschickt, unter dem Kostenlimit, das Sie setzen. Den Bericht eines einzelnen Challengers liest er ohne Anfrage. Ohne Webrecherche kennt das Modell die Welt bis Juni 2026.</li>
+          <li>Die Kostenschätzung nimmt rund vier Zeichen je Token an, 1.500 Tokens zum Nachdenken je Schritt bei Ausgewogen und Gründlich und je Seite eines PDF 1.500 bis 3.000 Tokens Text plus 1.568 Tokens Bild. Gründlich kostete für Tidewell Lines <span data-fig="talk.thorough">…</span>. Vor einem Livelauf nimmt die Schätzung die Größe der Antworten aus den aufgezeichneten Läufen und eine angenommene Ausgaberate, bis die ersten Liveläufe sie messen. Kosten werden zum festen Kurs von 0,894 Euro je Dollar umgerechnet.</li>
           <li>Nur öffentliche Informationen: Geben Sie nie vertrauliche, personenbezogene oder anderweitig geschützte Daten ein.</li>
         </ul>
       </section>
@@ -368,19 +352,19 @@
         <ul>
           <li>Der Wert ist die Summe aus Bewertung mal Gewicht, geteilt durch die Summe der Gewichte. Bei Gleichstand entscheidet der Nutzen, dann Relevanz, Baubarkeit, Eignung für einen Agenten, Wirkung in der Demo, Belege und geringes Risiko.</li>
           <li>Die Stabilitätsprüfung reiht die Ideen neunmal: mit Ihren Gewichten, mit gleichen Gewichten und siebenmal ohne je ein Kriterium.</li>
-          <li>Ein Live-Lauf eines Prototyps wird geschätzt als seine Modellaufrufe mal 2.000 neue, 15.000 zwischengespeicherte und 600 ausgegebene Tokens zu den Preisen des Modells, plus 0,01 $ je Websuche.</li>
+          <li>Ein Livelauf eines Prototyps wird geschätzt als seine Modellaufrufe mal 2.000 neue, 15.000 zwischengespeicherte und 600 ausgegebene Tokens zu den Preisen des Modells, plus 0,01 $ je Websuche.</li>
           <li>Die Werte reihen Ideen für eine Demo von fünf Minuten. Sie sagen keine Renditen voraus.</li>
         </ul>
       </section>
       <section class="vc-guide__chapter" data-vc-chapter="present" data-vc-nav="Präsentieren">
         <h3>In fünf Minuten vorführen</h3>
-        <p class="vc-guide__lead">Fünf Schritte, fünf Minuten. Abspielen geht die Schritte von selbst durch und hält, wo Sie handeln; die Leertaste pausiert, während Sie sprechen, und die Tasten eines Presenters blättern.</p>
+        <p class="vc-guide__lead">Fünf Schritte, fünf Minuten. Jeder Schritt wartet auf Sie: Die Entscheidungsleiste, die Pfeiltasten oder ein Presenter blättern weiter, nie ein Zeitgeber.</p>
         <ol class="vc-guide__path">
           <li><strong>Auf die vier Kennzahlen zeigen.</strong> <span class="vc-guide__say">„Bevor etwas läuft, sagen die Kennzahlen, was für Tidewell Lines auf dem Spiel steht: <span data-fig="talk.atStake">…</span> im Jahr.“</span> <span class="vc-guide__time">1 min</span></li>
           <li><strong>Lesen: drei Berichte zu einer Reederei.</strong> <span class="vc-guide__say">„Drei Challenger haben dasselbe Unternehmen geprüft. Der Leser hat die Emissionskosten gebündelt, die alle drei nennen, und Sie behalten, bündeln oder parken jedes Thema.“</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Ideen: eine Idee öffnen.</strong> <span class="vc-guide__say">„Jede Zelle ist ein Prototyp, gebunden an ein Thema und seine Kennzahlen. Hier ist <span data-fig="talk.top">…</span>: was der Raum sähe und wie sein Agent arbeitet, während ein Mensch entscheidet.“</span> <span class="vc-guide__time">1,5 min</span></li>
+          <li><strong>Ideen: eine Idee öffnen.</strong> <span class="vc-guide__say">„Jede Karte ist ein Prototyp, gebunden an ein Thema und seine Kennzahlen. Hier ist <span data-fig="talk.top">…</span>: was der Raum sähe und wie sein Agent arbeitet, während ein Mensch entscheidet.“</span> <span class="vc-guide__time">1,5 min</span></li>
           <li><strong>Bewerten: ein Gewicht ändern.</strong> <span class="vc-guide__say">„Gewichten Sie den Nutzen höher und sehen Sie auf die Reihenfolge. <span data-fig="talk.top">…</span> bleibt in <span data-fig="talk.firsts">…</span> Rangfolgen vorn.“</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Auswahl, Bericht und Briefing.</strong> <span class="vc-guide__say">„Sie reihen Ihre drei Favoriten, und der Bericht ist bereit zum Drucken für den Raum. Ein Klick macht aus der ersten Wahl ein Bau-Briefing für ein neues Claude-Projekt.“</span> <span class="vc-guide__time">0,5 min</span></li>
+          <li><strong>Auswahl, Bericht und Briefing.</strong> <span class="vc-guide__say">„Sie reihen Ihre drei Favoriten, und der Bericht ist bereit zum Drucken für den Raum. Ein Klick macht aus der ersten Wahl ein Baubriefing für ein neues Projekt in Claude.“</span> <span class="vc-guide__time">0,5 min</span></li>
         </ol>
       </section>
     </div>
@@ -391,19 +375,39 @@
     </footer>
   </dialog>
 
+  </main>
+
+  <!-- The byline ends the page, in the screen's foot, with what is simulated. -->
+  <footer class="vc-screen__foot">
+    <p class="vc-byline">
+      <span class="vc-byline__label" data-i18n="p.byline.label">Built by</span>
+      <a class="vc-byline__person" href="https://www.linkedin.com/in/victorpflueger" rel="author noopener" target="_blank">
+        <span class="vc-avatar vc-avatar--xs"><img src="vici/assets/brand/portrait-96.jpg" alt="" width="96" height="96"></span>
+        <span class="vc-byline__name">Victor Pflüger</span>
+        <img class="vc-platform-mark" src="vici/assets/marks/linkedin.png" alt="" width="840" height="779">
+        <span class="vc-visually-hidden" data-i18n="p.byline.linkedin"> on LinkedIn (opens in a new tab)</span>
+      </a>
+      <span class="vc-tooltip-anchor">
+        <a class="vc-byline__icon" href="https://victorpflueger.github.io/VIP/index.html" rel="author noopener" target="_blank" aria-label="Victor Pflüger's website (opens in a new tab)" data-i18n-attr="aria-label:p.byline.website"><span class="vc-icon vc-icon--globe" aria-hidden="true"></span></a>
+        <span class="vc-tooltip vc-tooltip--bottom" aria-hidden="true" data-i18n="p.byline.tip">Website</span>
+      </span>
+    </p>
+    <span class="foot-data" data-i18n="p.footData">Fictional companies and recorded agent answers; a live run uses your own documents and key.</span>
+  </footer>
+
   <!-- Boot screen: removed by js/main.js once the page runs. Without JavaScript modules (opened from disk
        via file://) it stays and explains what to do, in the page's language. -->
   <div id="boot" class="boot" data-state="loading">
     <div class="boot-card">
       <div class="boot-brand">
-        <span class="vc-cell vc-cell--lilac vc-cell--xl" aria-hidden="true"><span class="vc-icon vc-icon--sparkle"></span></span>
+        <span class="vc-icon vc-icon--sparkle vc-icon--xl" aria-hidden="true"></span>
         <span class="brand-name">Prototype Ideator</span>
       </div>
       <p class="boot-status" role="status"><span class="vc-spinner" aria-hidden="true"></span><span id="boot-status"><span data-boot-lang="en">Starting the Prototype Ideator…</span><span data-boot-lang="de" lang="de" hidden>Der Prototype Ideator startet…</span></span></p>
       <p id="boot-detail" class="vc-alert vc-alert--danger boot-detail" hidden></p>
       <p class="boot-help" data-boot-lang="en">Still on this screen? Serve the folder over http, for example with <code>python -m http.server 8000</code>, and open <code>http://localhost:8000</code>. Browsers don't run its modules from a file.</p>
       <p class="boot-help" data-boot-lang="de" lang="de" hidden>Hängt es hier? Liefern Sie den Ordner über http aus, etwa mit <code>python -m http.server 8000</code>, und öffnen Sie <code>http://localhost:8000</code>. Aus einer Datei führen Browser die Module nicht aus.</p>
-      <noscript><p class="boot-detail">The Prototype Ideator needs JavaScript. Allow it for this site and reload the page. / Der Prototype Ideator braucht JavaScript. Erlauben Sie es für diese Seite und laden Sie sie neu.</p></noscript>
+      <noscript><p class="boot-detail">The Prototype Ideator needs its scripts. Allow scripts for this site and reload the page. / Der Prototype Ideator braucht seine Skripte. Erlauben Sie Skripte für diese Seite und laden Sie sie neu.</p></noscript>
     </div>
   </div>
 

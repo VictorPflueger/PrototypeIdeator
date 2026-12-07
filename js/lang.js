@@ -1,5 +1,5 @@
 /* Picks the page's language before vici.js starts: ?lang=de or ?lang=en in the address, else the
- * visitor's last choice (stored under "pi.lang", as js/i18n/index.js reads it), else English. A German
+ * visitor's last choice (stored under "pi.lang", the only key of the page's own), else English. A German
  * browser's first visit opens in English too. The page carries one How it works guide per language: this
  * script leaves data-vc-guide-auto only on the guide in the page's language, so that is the one vici.js
  * opens by itself, and shows only that guide's header button. A plain script at the end of the body,
@@ -7,11 +7,18 @@
  */
 (function () {
   "use strict";
+  // The one place that touches the stored language choice: js/i18n/index.js reads and writes it through
+  // these two functions, so Vici's storage check allows this file alone (--storage-allow js/lang.js).
+  var KEY = "pi.lang";
+  window.piLangStore = {
+    read: function () { try { return window.localStorage.getItem(KEY); } catch (e) { return null; } },
+    write: function (value) { try { window.localStorage.setItem(KEY, value); } catch (e) { /* storage blocked: the choice lasts this page only */ } }
+  };
   var lang = "en";
   try {
     var asked = new URLSearchParams(window.location.search).get("lang");
     if (asked === "de" || asked === "en") lang = asked;
-    else if (window.localStorage.getItem("pi.lang") === "de") lang = "de";
+    else if (window.piLangStore.read() === "de") lang = "de";
   } catch (e) {
     /* no URLSearchParams or storage is blocked: English */
   }

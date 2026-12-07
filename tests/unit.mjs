@@ -33,7 +33,7 @@ const STORAGE_API = /\b(localStorage|sessionStorage|indexedDB|caches|document\.c
 
 // ---- the checks can fail ----------------------------------------------------------------------------------
 r.control(STORAGE_API.test("try { sessionStorage.setItem(STORAGE.apiKey, key); } catch {}"), "the storage scan finds a session-storage write, as the sisters' key store has");
-r.control(STORAGE_API.test(src("js/i18n/index.js")), "the storage scan finds the language choice where it is stored, so it reads real files");
+r.control(STORAGE_API.test(src("js/lang.js")), "the storage scan finds the language choice where it is stored (js/lang.js, the one file that keeps it), so it reads real files");
 
 // ---- the key store ----------------------------------------------------------------------------------------
 r.check(!STORAGE_API.test(src("js/keystore.js").replace(/^\/\/.*$/gm, "")), "js/keystore.js names no browser storage in its code");

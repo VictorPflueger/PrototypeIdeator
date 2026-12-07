@@ -1,11 +1,12 @@
-// Step 1, Start, in the simulation: the three fictional companies to choose from, the chosen one's
-// documents as chips (kind, size, pages, stand-in), the fictional-company line with the scenario's date,
-// and the Your turn bar that starts the replay. The evidence panel explains the four figures and links the
-// three challengers. A live run's Start step is js/views/intake.js.
+// Step 1, Start, in the simulation: the claim says what the chosen company's documents put at stake a year,
+// and Exhibit 1.1 proves it, issue by issue, the largest marked. Beside it, the three fictional companies
+// to choose from, the chosen one's documents as chips (kind, size, pages, stand-in), the fictional-company
+// line with the scenario's date and the three challengers; the decision bar starts the replay. A live
+// run's Start step is js/views/intake.js.
 
 import { h } from "../dom.js";
 import { t, tn } from "../i18n/index.js";
-import { fmtInt } from "../format.js";
+import { fmtInt, fmtEurCompact } from "../format.js";
 import { heading, turnBar, fictionalLine, storyPanel, evidencePanel, tag, TOOLS } from "./common.js";
 
 /** A file's size in words: "18 KB", "1.2 MB". */
@@ -28,13 +29,13 @@ export function docTitle(doc) {
 export function documentChip(doc, { lang, href = null } = {}) {
   const meta = [sizeText(doc.bytes, lang), doc.pages ? tn("doc.pages", doc.pages, {}, lang) : null].filter(Boolean).join(" · ");
   const title = docTitle(doc);
-  return h("li", { class: "doc-chip", title: doc.name, dataset: { doc: doc.id } },
-    h("span", { class: "vc-cell vc-cell--sm doc-chip__cell", "aria-hidden": "true" }, h("span", { class: `vc-icon vc-icon--${doc.kind === "handoff" ? "layers" : "memo"}` })),
+  return h("li", { class: "doc-chip", dataset: { doc: doc.id } },
+    h("span", { class: `vc-icon vc-icon--sm vc-icon--${doc.kind === "handoff" ? "layers" : "memo"} doc-chip__cell`, "aria-hidden": "true" }),
     h("span", { class: "doc-chip__title" },
       href ? h("a", { class: "vc-link", href, target: "_blank", rel: "noopener" }, title, h("span", { class: "vc-visually-hidden" }, t("p.newTab"))) : title),
     h("span", { class: "doc-chip__tags" },
       doc.kind === "handoff" ? null : tag(t(`doc.kind.${doc.kind}`, null, lang)),
-      doc.stand_in ? tag(t("doc.standIn", null, lang), "honey") : null),
+      doc.stand_in ? tag(t("doc.standIn", null, lang), "warning") : null),
     h("span", { class: "doc-chip__meta" }, meta));
 }
 
@@ -45,17 +46,26 @@ export function challengersBlock() {
     h("ul", { class: "challenger-links" }, Object.values(TOOLS).map(({ name, url }) => h("li", {}, h("a", { class: "vc-link", href: url, rel: "noopener", target: "_blank" }, h("span", {}, name), h("span", { class: "vc-icon vc-icon--external", "aria-hidden": "true" }), h("span", { class: "vc-visually-hidden" }, t("p.newTab")))))));
 }
 
-/** The four figures explained, one line each: the evidence of the simulation's first step. */
-export function figuresPanel() {
-  const row = (label, text) => h("div", {}, h("dt", {}, t(label)), h("dd", {}, t(text)));
-  return evidencePanel(t("p.figures.title"),
-    h("dl", { class: "figure-list" },
-      row("kpi.atStake.label", "p.figures.atStake"),
-      row("kpi.covered.label", "p.figures.covered"),
-      row("kpi.top.label", "p.figures.top"),
-      row("kpi.cost.label", "p.figures.cost")),
-    challengersBlock(),
-    h("p", { class: "step-note public-note" }, t("p.public")));
+/**
+ * Exhibit 1.1: what the documents put at stake a year, by kept issue, as bars, the largest marked. run: the
+ * recorded run of the chosen company (its issues and the engine's group values, the figure At stake a year
+ * adds up). Issues that state no amount are counted in words under the bars, never drawn as nothing.
+ */
+export function stakeBars(run, lang) {
+  const kept = run.issues.filter((i) => i.status === "kept");
+  const rows = kept.map((i) => ({ title: i.title, eur: run.facts[`issue.${i.id}.eur`]?.value ?? null })).filter((r) => typeof r.eur === "number" && r.eur > 0).sort((a, b) => b.eur - a.eur);
+  const none = kept.length - rows.length;
+  const max = rows.length ? rows[0].eur : 1;
+  const bars = h("div", { class: "vc-bars stake-bars", role: "img", "aria-label": `${t("start.bars.caption", null, lang)}: ${rows.map((r) => `${r.title} ${fmtEurCompact(r.eur, lang)}`).join(", ")}` },
+    rows.map((r, k) => {
+      const bar = h("span", { class: "vc-bars__bar" });
+      bar.style.setProperty("--value", (100 * r.eur / max).toFixed(1));
+      return h("div", { class: ["vc-bars__row", k === 0 ? "is-point" : ""], "aria-hidden": "true" },
+        h("span", { class: "vc-bars__label" }, r.title),
+        h("span", { class: "vc-bars__track" }, bar),
+        h("span", { class: "vc-bars__value" }, fmtEurCompact(r.eur, lang)));
+    }));
+  return [bars, none ? h("p", { class: "step-note stake-none" }, tn("start.bars.none", none, {}, lang)) : null];
 }
 
 /**
@@ -65,7 +75,7 @@ export function figuresPanel() {
  * chosen one's line, its documents in two lines each.
  */
 export function renderStart(ctx) {
-  const { sc, scenarios, lang, today } = ctx;
+  const { sc, scenarios, lang, today, run } = ctx;
   // Vici's segmented control: a radio group, so the arrow keys move between the companies.
   const picker = h("div", { class: "scenario-picker" },
     h("div", { class: "vc-segmented scenario-switch", role: "radiogroup", "aria-label": t("start.choose") }, scenarios.map((x) =>
@@ -84,13 +94,18 @@ export function renderStart(ctx) {
     { id: d.id, name: d.name[lang], title: d.title ? d.title[lang] : null, kind: d.kind, tool: d.tool, bytes: d.bytes[lang], pages: d.pages ? d.pages[lang] : null, stand_in: d.stand_in },
     { lang, href: d.href ? d.href[lang] : null })));
   const started = !ctx.idle;
+  const stake = run.figures.atStake.eur;
   return h("div", { class: "step", dataset: { step: "start" } },
-    storyPanel(
-      ...heading(t(`scenario.${sc.id}.title`)),
+    storyPanel({ relation: true },
+      ...heading(t(`scenario.${sc.id}.title`, { stake: stake === null ? "…" : fmtEurCompact(stake, lang) }), t("p.strip")),
       picker,
+      h("h2", { class: "story-h" }, t("start.documents")),
       docs,
+      challengersBlock(),
+      h("p", { class: "step-note public-note" }, t("p.public")),
       turnBar(started
         ? { kind: "next", text: t("start.turn.again"), action: { label: t("start.action.read"), icon: "arrow-right", onClick: ctx.onNext } }
-        : { kind: "turn", text: t("start.turn", { count: sc.count }), action: { label: t("start.action"), icon: "play", onClick: ctx.onStart } })),
-    figuresPanel());
+        : { kind: "turn", text: t("start.turn", { count: sc.count }), action: { label: t("start.action"), icon: "arrow-right", onClick: ctx.onStart } })),
+    evidencePanel({ title: t("start.bars.caption"), source: t("start.bars.source", { n: sc.documents.length, company: sc.company.name }) },
+      ...stakeBars(run, lang)));
 }

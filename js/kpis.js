@@ -1,8 +1,9 @@
 // The four key figures, top right (brief §1.2, AC-07). They answer first: in the simulation every tile
 // shows the scenario's value from the first screen, worked out from its recorded run before anything
-// plays; in a live run a tile shows the ellipsis and what it waits for until its run reaches it. When a
-// decision moves a figure, the tile keeps the value it had before struck through (Vici's vc-stat__was)
-// beside the new one. Every value comes from the engine or the session-cost estimate.
+// starts; in a live run a tile shows the ellipsis and what it waits for until its run reaches it. When a
+// decision moves a figure, Vici.figure() draws the highlighter across it and the tile keeps the value it had
+// before struck through (Vici's vc-stat__was) beside the new one. Every value comes from the engine or the
+// session-cost estimate.
 //   At stake a year   the kept issues' expected euros a year; after the decision, the share the shortlist answers
 //   Issues covered    kept issues that at least one idea answers, of all kept issues
 //   Top score         the highest weighted score; after the decision, the first pick and its score
@@ -91,27 +92,42 @@ export function tileModel({ mode, run, preview, reached, lang, live = {} }) {
   return { stake: fig.stake, covered: fig.covered, top: fig.top, cost };
 }
 
-/** Draws the model into the four tiles of index.html. */
+/**
+ * Draws the model into the four key figures of index.html. A value that changed moves through Vici.figure(),
+ * which draws the highlighter across it when a decision moved it (state "moved"), and sets it without a mark
+ * otherwise, so only a decision marks a figure. The value it replaced stands struck through in front
+ * (vc-stat__was) while the decision holds. Without vici.js (a test in Node) the value is written as text.
+ */
 export function renderTiles(root, model) {
   const ids = { stake: "kpi-stake", covered: "kpi-covered", top: "kpi-top", cost: "kpi-cost" };
+  const Vici = root.defaultView?.Vici || (typeof window !== "undefined" ? window.Vici : null);
   for (const [k, id] of Object.entries(ids)) {
     const el = root.querySelector(`#${id}`);
     if (!el) continue;
     const m = model[k];
-    const value = el.querySelector(".kpi-value");
+    const valueEl = el.querySelector(".vc-stat__value");
     const was = el.querySelector(".kpi-was");
     const note = el.querySelector(".kpi-note");
-    if (value.textContent !== m.value) {
-      value.textContent = m.value;
-      value.classList.remove("flip");
-      void value.offsetWidth;
-      value.classList.add("flip");
-    }
     if (was.textContent !== m.was) was.textContent = m.was;
     was.hidden = !m.was;
-    // The note is the tile's own text now, no longer the static default of index.html.
+    const now = kpiValue(el);
+    const moved = m.state === "moved";
+    if (now !== m.value || (moved && !el.hasAttribute("data-vc-changed"))) {
+      if (Vici?.figure) Vici.figure(el, m.value, { mark: moved && now !== "…" });
+      else {
+        for (const n of [...valueEl.childNodes]) if (n !== was) n.remove();
+        valueEl.append(m.value);
+      }
+    } else if (!moved && el.hasAttribute("data-vc-changed") && Vici?.figure) Vici.figure(el, m.value, { mark: false });
+    // The note is the figure's own text now, no longer the static default of index.html.
     note.removeAttribute("data-i18n");
     if (note.textContent !== m.note) note.textContent = m.note;
     el.dataset.state = m.state;
   }
+}
+
+/** A key figure's value as it reads, without the value it replaced. */
+export function kpiValue(el) {
+  const v = el.querySelector(".vc-stat__value");
+  return [...v.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains("vc-stat__was"))).map((n) => n.textContent).join("").trim();
 }

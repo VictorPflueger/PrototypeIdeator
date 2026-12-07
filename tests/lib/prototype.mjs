@@ -12,7 +12,7 @@ export const NAME = "Prototype Ideator";
  * Decorative outlines (panels, table rules) carry no information and are not listed.
  */
 export const COLOUR_PAIRS = [
-  // The stage: panels on the surface, the honeycomb canvas behind them.
+  // The exhibit and the story on the surface.
   ["A step's title, its lead and a figure's name", "text", "surface", "text"],
   ["A step's notes and a figure's explanation", "text-muted", "surface", "text"],
   ["The version note's words on its neutral ground", "text", "neutral-bg", "text"],
@@ -20,20 +20,24 @@ export const COLOUR_PAIRS = [
   // The four key figures.
   ["A key figure's name and note", "text-muted", "surface", "text"],
   ["A key figure waiting for its run: the ellipsis", "text-subtle", "surface", "mark"],
-  // The step bar and the strip under the header.
-  ["A step's name on the step bar", "text", "bg-subtle", "text"],
-  ["The sentence under the header", "text-muted", "surface", "text"],
-  ["The step on screen: its number", "on-accent-soft", "accent-soft", "text"],
-  // Your turn: Vici's merlot callout with the one primary action.
-  ["Your turn: the callout's words on the soft merlot", "on-accent-soft", "accent-soft", "text"],
-  ["Your turn: the callout's cell against its ground", "accent", "accent-soft", "mark"],
-  ["Your turn: the primary action", "on-accent", "accent", "text"],
+  // The band: the steps and the tracker under the step on screen.
+  ["A step's name in the band", "on-band", "band", "text"],
+  ["A step not reached yet", "on-band-muted", "band", "text"],
+  ["The tracker under the step on screen", "marker", "band", "mark"],
+  ["The lead under the claim", "text-muted", "surface", "text"],
+  // The decision bar: its words on its quiet ground and the one primary action.
+  ["The decision bar: its words", "text", "bg-subtle", "text"],
+  ["The decision bar: its reason", "text-muted", "bg-subtle", "text"],
+  ["The decision bar: the primary action", "on-accent", "accent", "text"],
+  ["The decision bar: the primary action against its ground", "accent", "bg-subtle", "mark"],
+  // The claim's figure and a moved key figure under the highlighter.
+  ["The claim's figure on the highlighter", "text", "highlight", "text"],
   // Header tags and switches.
   ["SIMULATION (a plain tag)", "neutral-text", "neutral-bg", "text"],
   ["LIVE, on merlot", "on-accent", "accent", "text"],
   ["The language on screen, pressed", "on-accent", "accent", "text"],
-  ["You are interacting with an AI system", "feature-text", "feature-bg", "text"],
-  ["Run it live: its outline on the step bar", "border-strong", "bg-subtle", "mark"]
+  ["You are interacting with an AI system", "info-text", "info-bg", "text"],
+  ["Run it live: its words and outline in the band", "on-band", "band", "mark"]
 ];
 
 /**
@@ -70,22 +74,23 @@ export async function hexagonTour(page, visit) {
 
 /**
  * The page icon (tests/page-icon.mjs): the icon and kind of this prototype's card on Victor's website
- * (VictorPflueger/VIP, data/prototypes.js, from version 1.0.0), the colour of that kind's cell (Vici's
- * lilac for a prototype), and favicon.svg exactly: the card's cell drawn for small sizes.
+ * (VictorPflueger/VIP, data/prototypes.js, from version 1.0.0), and favicon.svg exactly: that icon on the
+ * band's square ground, drawn for small sizes. Vici 2.0 sets no icon in a coloured shape, so the page shows
+ * the icon on its own.
  */
 export const PAGE_ICON = {
   icon: "sparkle",
   kind: "prototype",
-  tone: "lilac",
-  favicon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 103.92">
-  <!-- Prototype Ideator's page icon: Vici's sparkle icon in a lilac hexagon cell, the icon and kind of its
-       card on Victor Pflüger's website (VictorPflueger/VIP, data/prototypes.js). Vici's lilac 100 (#f2e9fd)
-       and lilac 900 (#372544); the icon is drawn larger and bolder than on the card so that it still
-       reads at 16 px. -->
-  <polygon points="120,51.96 90,103.92 30,103.92 0,51.96 30,0 90,0" fill="#f2e9fd"/>
-  <g transform="translate(12 2.06) scale(4)" fill="none" stroke="#372544" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M10.5 4.8 L11.84 11.66 L17.5 13 L11.84 14.34 L10.5 21.2 L9.16 14.34 L3.5 13 L9.16 11.66 Z"/>
-    <path d="M20.5 5.4 L19.55 7.05 L17.65 7.05 L16.7 5.4 L17.65 3.75 L19.55 3.75 Z" fill="#372544" stroke="none"/>
+  favicon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Prototype Ideator's page icon: Vici 2.0's sparkle, the icon of its card on Victor Pflüger's website
+       (VictorPflueger/VIP, data/prototypes.js), on the band's square ground. Vici 2.0 sets no icon in a
+       coloured shape on a page; a favicon needs a ground to read on any tab, so it takes the band's:
+       merlot 950 (#250010) with neutral 50 (#faf5f5). The icon is drawn bolder than on the page so that it
+       still reads at 16 px. -->
+  <path d="M0 0H120V120H0Z" fill="#250010"/>
+  <g transform="translate(2.5 -2.5) scale(5)" fill="none" stroke="#faf5f5" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M10.5 4.5 L12 11.5 L18 13 L12 14.5 L10.5 21.5 L9 14.5 L3 13 L9 11.5 Z"/>
+    <path d="M17 3.5 H20 V6.5 H17 Z" fill="#faf5f5" stroke="none"/>
   </g>
 </svg>
 `

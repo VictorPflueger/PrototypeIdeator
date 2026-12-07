@@ -1,14 +1,16 @@
-// The presenter (brief §7 and §8, PLAN.md §10): the six steps, one screen each, story on the left and
-// evidence on the right; the Your turn bar with each step's one primary action; Play, which walks the
-// steps at 7 to 14 seconds each and stops wherever the person acts; the key figures that answer first; the
-// EN and DE switch without a reload; and Run it live, which opens the live Start step with the drop zone.
-// Taken from the Data Quality Agent 2.2.0's app.js (Play, keys, deep links, focus and scroll kept across a
-// re-render) with the Sovereignty Assessment's language switch.
+// The presenter (brief §7 and §8, PLAN.md §10): the six steps, one Vici 2.0 screen each: the claim with its
+// figure in the screen's head beside the key figures, the evidence as a numbered exhibit on the left and what
+// the agents did on the right, and under them the decision bar with each step's one primary action, which
+// names the next step. Nothing moves on by itself: every step opens on a click, a key or a clicker, and a
+// step waits as long as the person looks at it. The key figures answer first and move through
+// Vici.figure() when a decision moves them; the English and German switch works without a reload; and Run it
+// live opens the live Start step with the drop zone. Keys, deep links, and focus and scroll kept across a
+// re-render come from the Data Quality Agent 2.2.0, the language switch from the Sovereignty Assessment.
 //
 // The run ends in the report (brief §9, js/report_doc.js) with its three downloads (js/exports.js), and a
 // build brief for one shortlisted idea (brief §6.6, js/brief.js) in its own drawer.
 //
-// A live run (brief §5) is a scenario the agents write while it plays: js/live_run.js turns the person's
+// A live run (brief §5) is a scenario the agents write as the person asks them: js/live_run.js turns the person's
 // files and the agents' answers into the scenarios' format, so every step past Start draws a live run with
 // the code that draws a replay. Start the agents opens the live-run dialog; reading, the Ideator and the
 // Writer each run where the person asks for them, with a Stop button while they work and, when one stops,
@@ -18,8 +20,8 @@
 // The simulation is a recorded run played through the same code a live run uses (js/simulation.js): the
 // person's choices (keep, merge or park an issue, the weights, the shortlist) live here as plain values,
 // and every render builds the run from them, so the tiles, the table, the chart, the stability sentence
-// and the summary always agree with the engine. Space plays or pauses; the arrow keys, PageDown and
-// PageUp move; ?scenario=s1&step=4 plays the recorded run up to the fourth step, paused.
+// and the summary always agree with the engine. The arrow keys, PageDown and PageUp move, as a clicker
+// does; ?scenario=s1&step=4 opens the recorded run at the fourth step.
 
 import { setLang, getLang, onLang, t, tn } from "./i18n/index.js";
 import { scenarios, scenarioById } from "./scenarios.js";
@@ -39,7 +41,7 @@ import { renderReport, downloadButtons } from "./views/report.js";
 import { reportDoc, stopReason } from "./report_doc.js";
 import { fileName, saveText, printReport, printWithKeys, reportHtml, ideasFile, ideasProblems } from "./exports.js";
 import { briefBlocks, briefMarkdown, composedPart } from "./brief.js";
-import { turnBar, uncheckedNote } from "./views/common.js";
+import { turnBar, uncheckedNote, setExhibitStep } from "./views/common.js";
 import { clear, h, copyText } from "./dom.js";
 import { fmtScore, fmtEur, fmtEurSpend } from "./format.js";
 import { LIMITS, BUDGET, MODELS, PRESETS, DEFAULT_PRESET } from "./config.js";
@@ -115,8 +117,6 @@ const blankRun = () => ({ step: 0, reached: 0, decisions: null, weights: null, d
 const stash = { simulation: null, live: null };
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, structuredClone(o[k])]));
 
-/** Play: on, the frame it asked for, the time spent reading the step, the step it timed, the last frame. */
-const P = { on: false, raf: 0, at: 0, step: -1, last: 0 };
 let stage;
 let lastStep = -1;
 const runCache = new Map();
@@ -169,16 +169,10 @@ export async function start() {
 
   for (const button of $$(".lang-option")) button.addEventListener("click", () => switchTo(button.dataset.lang));
   $("#btn-live")?.addEventListener("click", () => (S.mode === "live" ? toSimulation() : toLive()));
-  $("#btn-back")?.addEventListener("click", () => go(S.step - 1));
-  $("#btn-next")?.addEventListener("click", () => next());
-  $("#btn-play")?.addEventListener("click", () => (P.on ? pause() : play()));
   $$("#steps .vc-step").forEach((li, n) => {
     li.querySelector(".vc-step__button")?.addEventListener("click", () => go(n));
   });
   document.addEventListener("keydown", onKey);
-  for (const type of ["pointerdown", "keydown", "wheel"]) document.addEventListener(type, () => { if (!P.on) armAttention(); }, { capture: true, passive: true });
-  // The guide's Start, on a guide opened during a replay, plays on from where the page is.
-  for (const g of $$(".vc-guide")) g.addEventListener("vc:guideclose", (e) => { if (e.detail?.returnValue === "done" && S.mode === "simulation" && S.reached > 0) play(); });
 
   // Ctrl+P prints the report alone, as Save as PDF does, wherever there is one to print.
   printWithKeys(() => { const report = printable(); return report ? { report, name: pdfName() } : null; });
@@ -188,7 +182,6 @@ export async function start() {
   const step = Number(params.get("step"));
   if (Number.isInteger(step) && step >= 2 && step <= 6) deepLink(step);
   else render();
-  armAttention();
 }
 
 function switchTo(lang) {
@@ -213,7 +206,6 @@ function showLang(lang) {
 
 /** Back to the first screen of a scenario, nothing chosen. */
 function reset(id = S.scenarioId) {
-  pause();
   Object.assign(S, { scenarioId: id, step: 0, reached: 0, decisions: null, weights: null, draft: null, picks: null, decided: false, ideated: false, weightsOpen: false, scoreView: "chart", undo: null });
 }
 
@@ -264,7 +256,6 @@ function switchCompany(id) {
 function undoSwitch() {
   if (!S.undo) return;
   const { snapshot, company } = S.undo;
-  pause();
   Object.assign(S, structuredClone(snapshot), { undo: null });
   syncUrl();
   render();
@@ -277,7 +268,7 @@ function begin() {
   S.undo = null;
   S.reached = Math.max(S.reached, 1);
   log("run_start", "start", { scenario: S.scenarioId });
-  go(1, { keep: true });
+  go(1);
 }
 
 /** Find prototype ideas: the Ideator's ideas, scored and ranked; the run waits at the shortlist. */
@@ -285,7 +276,7 @@ function findIdeas() {
   S.ideated = true;
   S.reached = Math.max(S.reached, 4);
   log("ideas", "ideate", { ideas: currentRun().ideas.length });
-  go(2, { keep: true });
+  go(2);
 }
 
 /** Write the report: the shortlist is the person's decision; the Writer's summary follows. */
@@ -295,10 +286,10 @@ function writeReport() {
   S.decided = true;
   S.reached = 5;
   log("shortlist", "shortlist", { picks: S.picks });
-  go(5, { keep: true });
+  go(5);
 }
 
-/** ?scenario=s2&step=4: the recorded run up to that step, paused. */
+/** ?scenario=s2&step=4: the recorded run up to that step, opened at that step. */
 function deepLink(step) {
   S.reached = 1;
   if (step >= 3) { S.decisions = null; S.ideated = true; S.reached = 4; }
@@ -313,22 +304,19 @@ function log(type, step, detail) {
 
 // ---- navigation ----------------------------------------------------------------------------------------------
 
-/** Shows step n. A step chosen by the presenter pauses Play; keep: Next and Play go on playing. */
-function go(n, { focus = true, keep = false } = {}) {
+/** Shows step n, as the person asked: a click, a key or a clicker. Nothing else calls it with a later step. */
+function go(n, { focus = true } = {}) {
   if (S.mode === "live" && S.live.busy && S.live.busy.agent) return;
-  if (!keep) pause();
   if (S.mode === "simulation" && S.reached === 0 && n > 0) { begin(); return; }
   S.step = Math.max(0, Math.min(S.reached, n));
-  if (P.step !== S.step) Object.assign(P, { step: S.step, at: 0 });
   syncUrl();
   render();
   announce(t("p.announce.step", { n: S.step + 1, of: STEPS.length, title: $("#step-title")?.textContent || t(`p.step.${STEPS[S.step]}`) }));
-  if (!P.on) armAttention();
   if (focus) ($("#step-title") || stage).focus({ preventScroll: true });
 }
 
 function next() {
-  if (S.step < S.reached) go(S.step + 1, { keep: true });
+  if (S.step < S.reached) go(S.step + 1);
   else if (S.step === 0 && S.reached === 0 && S.mode === "simulation") begin();
 }
 
@@ -337,13 +325,7 @@ function onKey(e) {
   if (document.querySelector("dialog[open]")) return;
   const tgt = e.target;
   if (tgt && tgt.closest?.("input, textarea, select, [contenteditable]")) return;
-  if (e.key === " ") {
-    if (tgt?.closest?.("button, a, summary, [role=button]")) return;
-    e.preventDefault();
-    if (!e.repeat) (P.on ? pause() : play());
-    return;
-  }
-  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(S.step + 1); }
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); next(); }
   if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(S.step - 1); }
 }
 
@@ -355,123 +337,10 @@ function syncUrl() {
   history.replaceState(null, "", u);
 }
 
-// ---- Play --------------------------------------------------------------------------------------------------
-
-/** The step waits for the person: Start, the issue map before the ideas, the shortlist before the report. */
-function waits() {
-  if (S.mode !== "simulation") return true;
-  if (S.step === 0 && S.reached === 0) return true;
-  if (S.step === 1 && !S.ideated) return true;
-  if (S.step === 4 && !S.decided) return true;
-  return false;
-}
-const finished = () => S.mode === "simulation" && S.decided && S.step === 5;
-const covered = () => !!document.querySelector("dialog[open]");
-/** How long Play stays on a step: the time to read its title and lead, between 7 and 14 seconds. */
-function readMs() {
-  const words = $$("[data-read]", stage).map((e) => e.textContent).join(" ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  return Math.min(14000, Math.max(7000, 3000 + 230 * words));
-}
-
-function play() {
-  if (S.mode !== "simulation") return;
-  if (S.reached === 0 || finished()) {
-    reset(S.scenarioId);
-    P.on = true;
-    begin();
-  }
-  P.on = true;
-  P.last = 0;
-  calm();
-  drawPlay();
-  if (!P.raf) P.raf = requestAnimationFrame(playFrame);
-}
-
-function pause() {
-  if (!P.on) return;
-  P.on = false;
-  cancelAnimationFrame(P.raf);
-  P.raf = 0;
-  fill(0);
-  drawPlay();
-  drawFoot();
-  armAttention();
-}
-
-function playFrame(now) {
-  P.raf = 0;
-  if (!P.on) return;
-  const dt = P.last ? Math.min(now - P.last, 100) : 0;
-  P.last = now;
-  if (P.step !== S.step) Object.assign(P, { step: S.step, at: 0 });
-  const total = readMs();
-  if (waits()) {
-    P.at = 0;
-  } else if (finished()) {
-    pause();
-    return;
-  } else if (S.step < S.reached && !covered()) {
-    P.at += dt;
-    if (P.at >= total) {
-      go(S.step + 1, { focus: false, keep: true });
-      P.raf = requestAnimationFrame(playFrame);
-      return;
-    }
-  }
-  fill(waits() ? 0 : P.at / total);
-  drawFoot(total);
-  P.raf = requestAnimationFrame(playFrame);
-}
-
-/** How far the step is read: the rail to the next step and the bar along the step's action fill with it. */
-function fill(p) {
-  const v = Math.max(0, Math.min(1, p)).toFixed(4);
-  $$("#steps .vc-step").forEach((li, n) => li.style.setProperty("--vc-step-fill", n === S.step ? v : "0"));
-  $("#btn-cta")?.style.setProperty("--fill", v);
-}
-
-/** Play, Pause or Replay on the one button before the steps. */
-function drawPlay() {
-  const btn = $("#btn-play");
-  if (!btn) return;
-  const st = P.on ? "pause" : finished() ? "replay" : "play";
-  btn.disabled = S.mode !== "simulation";
-  btn.hidden = S.mode !== "simulation";
-  if (btn.dataset.state === st) return;
-  btn.dataset.state = st;
-  btn.querySelector(".vc-icon").className = `vc-icon vc-icon--${st === "pause" ? "pause" : st === "replay" ? "refresh" : "play"}`;
-  const text = $("#play-text");
-  text.dataset.i18n = st === "pause" ? "p.pause" : st === "replay" ? "p.replay" : "p.play";
-  text.textContent = t(text.dataset.i18n);
-}
-
-/** Beside the step's action, in words: when Play moves on, or that the move is the person's. */
-function drawFoot(total = readMs()) {
-  const note = $("#foot-note");
-  if (!note) return;
-  const playing = P.on && S.mode === "simulation";
-  const words = playing ? (S.step < S.reached && !waits() ? t("p.playsOn", { s: Math.max(1, Math.ceil((total - P.at) / 1000)) }) : waits() ? t("p.yourMove") : "") : "";
-  if (note.textContent !== words) note.textContent = words;
-}
-
-// Paused, the step's action draws the eye after six seconds without a click, a key or a scroll.
-let quiet = 0;
-function calm() { $("#btn-cta")?.classList.remove("vc-attention-late"); }
-function armAttention() {
-  clearTimeout(quiet);
-  calm();
-  quiet = setTimeout(() => {
-    const cta = $("#btn-cta");
-    if (P.on || !cta || cta.disabled || covered()) return;
-    cta.classList.add("vc-attention-late");
-  }, 6000);
-}
-
 // ---- modes ----------------------------------------------------------------------------------------------------
 
 /** Run it live: the live run as the person left it, or its Start step with the drop zone. */
 function toLive() {
-  pause();
   stash.simulation = pick(S, MODE_KEYS);
   S.mode = "live";
   Object.assign(S, stash.live || blankRun());
@@ -741,7 +610,7 @@ async function runLive(phase) {
     $("#brief-copy-instructions")?.focus({ preventScroll: true });
     return;
   }
-  go(next, { keep: true });
+  go(next);
 }
 
 /**
@@ -1141,17 +1010,19 @@ function render() {
   const active = document.activeElement;
   const focusKey = keyOf(active);
   const sameStep = lastStep === S.step;
-  const scrolls = sameStep ? [...stage.querySelectorAll(".panel, .vc-table-wrap")].map((el) => el.scrollTop) : [];
-  const open = new Set([...stage.querySelectorAll("details[open]")].map((d) => d.className));
+  const scroller = stage;
+  const scrolls = sameStep ? [scroller, ...stage.querySelectorAll(".vc-table-wrap")].map((el) => el.scrollTop) : [];
+  const open = new Set([...stage.querySelectorAll("details[open]"), ...($("#turn-slot")?.querySelectorAll("details[open]") || [])].map((d) => d.className));
+  setExhibitStep(S.step + 1);
   clear(stage);
   const live = S.mode === "live";
   const view = live && S.step === 0 ? intakeView(lang) : stepView(lang);
-  // Past Start, every step names the company under its title; in the simulation with the words that say
+  // Past Start, every step names the company under its claim; in the simulation with the words that say
   // it is fictional, so a room that joins late still knows what it is looking at.
   if (S.step > 0) {
     const company = live ? currentRun(lang).company?.name || "" : sc().company.name;
-    const title = view.querySelector(".story #step-title");
-    if (title && (company || !live)) title.after(companyLine(company, !live || currentRun(lang).company?.fictional === true));
+    const lead = view.querySelector(".step-lead") || view.querySelector("#step-title");
+    if (lead && (company || !live)) lead.after(companyLine(company, !live || currentRun(lang).company?.fictional === true));
   }
   // A live step that runs or stopped shows that in its bar; while an agent works, the rest of the step
   // waits, so what the request was built from can't change under it.
@@ -1161,28 +1032,41 @@ function render() {
     const own = !briefing && ((S.live.busy && S.live.busy.agent && S.live.busy.step === S.step) || (S.live.stop && S.live.stop.step === S.step));
     const bar = own ? liveBar() : null;
     if (bar) view.querySelector("#turn")?.replaceWith(bar);
-    if (S.live.busy && S.live.busy.agent && !briefing) for (const el of view.querySelectorAll(".evidence, .story > :not(#turn)")) el.inert = true;
+    if (S.live.busy && S.live.busy.agent && !briefing) for (const el of view.querySelectorAll(".panel")) el.inert = true;
   }
+  // Vici's screen: the claim and its lead go to the head beside the key figures, the evidence stands first
+  // (on the left), and the decision bar goes under the panels, with Back after its actions.
+  const claim = $("#claim");
+  const claimParts = [view.querySelector("#step-title"), view.querySelector(".step-lead"), view.querySelector(".step-company")].filter(Boolean);
+  if (claim && claimParts.length) claim.replaceChildren(...claimParts);
+  const turn = view.querySelector("#turn");
+  const evidence = view.querySelector(".evidence");
+  if (evidence) view.prepend(evidence);
   stage.append(view);
-  for (const d of stage.querySelectorAll("details")) if (open.has(d.className)) d.open = true;
-  if (sameStep) [...stage.querySelectorAll(".panel, .vc-table-wrap")].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
-  // A stop that has just come shows its bar under what the agents finished, not over it: the story scrolls
-  // to its end once, and keeps where the person scrolls after that.
-  const stopBar = stage.querySelector("#turn.turn-bar--stopped");
-  if (stopBar && shownStop !== S.live.stop) { const story = stopBar.closest(".panel"); if (story) story.scrollTop = story.scrollHeight; }
-  shownStop = stopBar ? S.live.stop : null;
+  const slot = $("#turn-slot");
+  if (slot) {
+    if (turn) {
+      const busy = live && !!(S.live.busy && S.live.busy.agent);
+      if (S.step > 0 && !busy) {
+        turn.querySelector(".turn-actions")?.append(h("button", { type: "button", class: "vc-button vc-button--ghost turn-back", id: "btn-back", on: { click: () => go(S.step - 1) } },
+          h("span", { class: "vc-icon vc-icon--chevron-left", "aria-hidden": "true" }), h("span", {}, t("p.back"))));
+      }
+      slot.replaceChildren(turn);
+    } else slot.replaceChildren();
+  }
+  for (const d of [...stage.querySelectorAll("details"), ...(slot?.querySelectorAll("details") || [])]) if (open.has(d.className)) d.open = true;
+  if (sameStep) [scroller, ...stage.querySelectorAll(".vc-table-wrap")].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
+  shownStop = slot?.querySelector("#turn.turn-bar--stopped") ? S.live.stop : null;
   if (focusKey) {
     const target = findByKey(focusKey);
     if (target && !target.disabled) target.focus({ preventScroll: true });
-    else if (!stage.contains(document.activeElement)) ($("#step-title") || stage).focus({ preventScroll: true });
+    else if (!document.querySelector("#main")?.contains(document.activeElement)) ($("#step-title") || stage).focus({ preventScroll: true });
   }
   lastStep = S.step;
   window.Vici?.init?.(stage);
+  if (slot) window.Vici?.init?.(slot);
   renderBar();
   renderKpis();
-  drawPlay();
-  drawFoot();
-  fill(P.on && !waits() ? P.at / readMs() : 0);
 }
 
 /** The line under a step's title: the company, and in the simulation the fictional-company tag. */
@@ -1216,11 +1100,11 @@ function stepView(lang) {
           if (!choiceTook(now, action)) problem(t("read.notTaken", { title: now?.title || id }), `${id} ${action}: ${now ? now.status : "missing"}`);
         },
         onIdeas: live ? () => askLive("ideas") : findIdeas,
-        onNext: () => go(2, { keep: true })
+        onNext: () => go(2)
       });
     case "ideate":
       return renderIdeate({
-        run, lang, picks: S.decided ? picks : [], onOpen: openIdea, onNext: () => go(3, { keep: true }),
+        run, lang, picks: S.decided ? picks : [], onOpen: openIdea, onNext: () => go(3),
         agentExtra: live ? [S.live.repaired.ideator ? t("live.repaired") : "", S.live.trimmed ? t("live.trimmed", S.live.trimmed) : ""].filter(Boolean).join(" ") : "",
         unchecked: live && marks.ideas.size > 0
       });
@@ -1236,7 +1120,7 @@ function stepView(lang) {
         },
         onResetWeights: () => { S.draft = { ...DEFAULT_WEIGHTS }; S.weights = null; log("decision", "score", { weights: "default" }); render(); },
         onOpen: openIdea,
-        onNext: () => go(4, { keep: true })
+        onNext: () => go(4)
       });
     case "shortlist":
       return renderShortlist({
@@ -1244,7 +1128,7 @@ function stepView(lang) {
         onPlace: (id, place) => { S.picks = placeIdea(run.shortlist.picks.map((p) => p.idea), id, place); S.decided = false; if (S.reached > 4) S.reached = 4; log("decision", "shortlist", { idea: id, place }); render(); },
         onWrite: live ? () => askLive("write") : writeReport,
         onOpen: openIdea,
-        onNext: () => go(5, { keep: true })
+        onNext: () => go(5)
       });
     case "report": {
       shownReport = reportFor({ reportId: "report-doc" });
@@ -1267,11 +1151,11 @@ function stepView(lang) {
     }
     default:
       return renderStart({
-        sc: s, scenarios: scenarios(), lang, today: today(), idle: S.reached === 0,
+        sc: s, scenarios: scenarios(), lang, today: today(), idle: S.reached === 0, run: currentRun(lang),
         undo: S.undo ? { text: t("start.undo.lead", { company: S.undo.company, what: S.undo.what }), onUndo: undoSwitch } : null,
         onChoose: (id) => { if (id !== S.scenarioId) switchCompany(id); },
-        onStart: () => { begin(); play(); },
-        onNext: () => go(1, { keep: true })
+        onStart: () => { begin(); },
+        onNext: () => go(1)
       });
   }
 }
@@ -1286,7 +1170,7 @@ function intakeView(lang) {
     onRemove: removeFile,
     onForm: (field, value) => { S.live.form[field] = value; liveChanged(); if (field === "count") render(); else renderKpis(); },
     onStart: () => askLive("read"),
-    onNext: () => go(1, { keep: true }),
+    onNext: () => go(1),
     onNew: newLiveRun,
     onBack: toSimulation
   });
@@ -1314,8 +1198,6 @@ function renderBar() {
     const hint = li.querySelector(".vc-step__hint");
     if (hint) hint.textContent = turn ? t(turn) : "";
   });
-  $("#btn-back").disabled = S.step === 0 || busy;
-  $("#btn-next").disabled = busy || !(S.step < S.reached || (S.step === 0 && S.reached === 0 && !live));
   const tagEl = $("#mode-tag");
   tagEl.dataset.mode = live ? "live" : "simulation";
   // LIVE wears Vici's solid tag, so nobody takes a live run for the replay.
@@ -1330,6 +1212,9 @@ function renderBar() {
   liveText.dataset.i18n = live ? "p.live.back" : "p.live";
   liveText.textContent = t(liveText.dataset.i18n);
   liveBtn.querySelector(".vc-icon").className = `vc-icon vc-icon--${live ? "arrow-left" : "key"}`;
+  // While a live run can start, the AI notice stands beside its control in the band; the replay calls no model.
+  const notice = $("#ai-notice");
+  if (notice) notice.hidden = !live;
   document.documentElement.dataset.mode = S.mode;
 }
 
@@ -1378,4 +1263,4 @@ function announce(text) {
 }
 
 /** For the tests and the console: the state, and the actions a person can take. */
-export const presenter = { state: S, go, play, pause, begin, findIdeas, writeReport, reset, render, switchCompany, undoSwitch, toLive, toSimulation, openDialog, stopLive, get playing() { return P.on; } };
+export const presenter = { state: S, go, next, begin, findIdeas, writeReport, reset, render, switchCompany, undoSwitch, toLive, toSimulation, openDialog, stopLive };

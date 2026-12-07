@@ -46,21 +46,23 @@ export function scoreTable(run, { picks = [], lang, onOpen }) {
       h("thead", {}, h("tr", {},
         h("th", { scope: "col", class: "vc-num" }, t("score.col.rank")),
         h("th", { scope: "col" }, t("score.col.idea")),
-        CRITERIA.map((c) => h("th", { scope: "col", class: "vc-num crit-col", title: t(`crit.${c}`) }, h("abbr", { title: t(`crit.${c}`) }, t(`crit.short.${c}`)))),
+        CRITERIA.map((c) => h("th", { scope: "col", class: "vc-num crit-col" }, t(`crit.short.${c}`))),
         h("th", { scope: "col", class: "vc-num" }, t("score.col.score")),
         h("th", { scope: "col", class: "vc-num wide-col" }, t("score.col.days")),
         h("th", { scope: "col", class: "vc-num wide-col" }, t("score.col.cost")))),
       h("tbody", {}, run.ranked.map((r) => {
         const idea = run.ideas.find((i) => i.id === r.id);
         const place = picks.indexOf(r.id);
-        return h("tr", { class: place >= 0 ? "is-pick" : "", dataset: { idea: r.id } },
+        return h("tr", { class: [place >= 0 ? "is-pick" : "", r.id === (picks[0] || run.ranked[0].id) ? "is-point" : ""], dataset: { idea: r.id } },
           h("td", { class: "vc-num" }, String(r.rank)),
           h("th", { scope: "row" }, h("button", { type: "button", class: "link-button", dataset: { action: "open-idea", idea: r.id }, on: { click: () => onOpen(r.id) } }, r.name)),
           CRITERIA.map((c) => h("td", { class: "vc-num crit-col" }, String(idea.ratings[c].score))),
           h("td", { class: "vc-num score-value" }, h("strong", {}, fmtScore(r.value, lang))),
           h("td", { class: "vc-num wide-col" }, t("score.days", { low: fmtInt(idea.effort_days.low, lang), high: fmtInt(idea.effort_days.high, lang) })),
           h("td", { class: "vc-num wide-col" }, fmtEur(run.facts[`idea.${r.id}.cost`]?.value, lang)));
-      }))));
+      }))),
+    // The columns' short names, written out on the screen: a projector shows no tooltip.
+    h("p", { class: "table-key" }, CRITERIA.map((c) => t("score.key.item", { short: t(`crit.short.${c}`), long: t(`crit.${c}`) })).join(" · ")));
 }
 
 /** The nine rankings of the stability check, for its dialog. */
@@ -96,7 +98,7 @@ export function renderScore(ctx) {
   });
   // Chart, table or stability: Vici's segmented control, a radio group that changes how the ranking is shown.
   const switcher = h("div", { class: "vc-segmented view-switch", role: "radiogroup", "aria-label": t("score.view") },
-    [["chart", "hexagon"], ["table", "list"], ["stability", "scale"]].map(([v, icon]) => h("label", {},
+    [["chart", "chart-line"], ["table", "list"], ["stability", "scale"]].map(([v, icon]) => h("label", {},
       h("input", { type: "radio", name: "score-view", value: v, id: `view-${v}`, checked: view === v || undefined, dataset: { action: "score-view" }, on: { change: () => ctx.onView(v) } }),
       h("span", {}, h("span", { class: `vc-icon vc-icon--${icon}`, "aria-hidden": "true" }), t(`score.view.${v}`)))));
   const atDefault = CRITERIA.every((c) => ctx.draft[c] === DEFAULT_WEIGHTS[c]);
@@ -111,9 +113,8 @@ export function renderScore(ctx) {
       ctx.weightsOpen ? weightSliders({ weights: run.weights, draft: ctx.draft, onChange: ctx.onWeight, lang }) : null,
       // While the weights are open the bar keeps only its action, so the seven sliders fit above it.
       turnBar({ kind: "next", text: ctx.weightsOpen ? null : t("score.turn"), action: { label: t("score.next"), icon: "arrow-right", onClick: ctx.onNext } })),
-    h("section", { class: "panel evidence", "aria-labelledby": "evidence-title" },
-      h("div", { class: "panel-head" }, h("h2", { class: "panel-title", id: "evidence-title" }, t("score.panel")), switcher),
-      view === "chart" ? scoreChart(rows, { picks })
+    evidencePanel({ title: t("score.panel"), head: switcher, source: t("score.source", { of: run.stability.of }) },
+      view === "chart" ? scoreChart(rows, { picks, point: picks[0] || top.id })
         : view === "table" ? scoreTable(run, { picks, lang, onOpen: ctx.onOpen })
           : stabilityTable(run, lang)));
 }

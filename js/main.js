@@ -9,6 +9,7 @@ import { installLeaveWarning } from "./session.js";
 import { redactSecrets } from "./keystore.js";
 import { APP } from "./config.js";
 import { problem, watchPresses } from "./watch.js";
+import { watchShortForms } from "./shortforms.js";
 
 boot().catch((err) => {
   console.error(`[${APP.name}] Start-up failed:`, redactSecrets(String(err?.stack || err)));
@@ -32,6 +33,8 @@ async function boot() {
     throw new Error(t("p.boot.module", { error: String(err?.message || err) }));
   }
   await presenter.start();
+  // Every short form on the screen is written out where it first appears, whatever put it there.
+  watchShortForms(document.body);
   installLeaveWarning(window);
   document.documentElement.dataset.boot = "ready";
   const el = document.getElementById("boot");

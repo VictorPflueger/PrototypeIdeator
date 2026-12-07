@@ -49,6 +49,8 @@ for (const f of files) {
   }
   for (const m of text.matchAll(EMAIL)) {
     if (ALLOWED_EMAIL.has(m[0].toLowerCase())) continue;
+    // Reserved for examples (RFC 2606), as in Vici's starters: no one's address.
+    if (/@example\.(com|org|net)$/i.test(m[0])) continue;
     const line = text.slice(0, m.index).split("\n").length;
     problems.push(`${f}:${line} carries an e-mail address`);
   }
