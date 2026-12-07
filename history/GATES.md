@@ -8,6 +8,7 @@ Copy this file to history/GATES.md in the repository, then write the history/*.m
 
 Row: kind prototype; card icon sparkle; language bilingual en-GB / de; live branch main.
 Amended 2026-12-07 20:33 UTC with Victor's go-ahead (decision card in the project thread): G3 leaves out tools/s3-annual-report.html, the fictional company's own annual report that the S3 PDFs are printed from (a source document, not a Vici page), and passes --storage-allow js/lang.js, the one module that stores the language choice.
+Amended 2026-12-07 20:41 UTC with Victor's go-ahead (decision card): G4 runs the same check-guide-render.mjs against the page served over http (history/guide-render.mjs), as that script asks for a page whose modules don't run from a file.
 Notes: Reads the three challengers' strategy-challenge/1 reports (js/handoff.js, tests/handoff.mjs, fixture pi4-handoff.json) and writes prototype-ideas/1. Two HTML files: check both. Play in js/presenter.js. Attached to the project on 2026-12-07; if gh api still answers 403, attach it with add_repo (access push). README Version 0.4.0 (pre-1.0), so the rebuild is 1.0.0 (thread confirms with Victor's rule of 'new major').
 
 - [ ] G1: vici/dist and vici/assets equal ViciDesign's at the pinned commit, byte for byte, and ../ViciDesign is at that commit
@@ -26,7 +27,7 @@ Notes: Reads the three challengers' strategy-challenge/1 reports (js/handoff.js,
   EVIDENCE: pending
 
 - [ ] G4: The guide's browser test passes
-  CHECK: node ../ViciDesign/scripts/check-guide-render.mjs . index.html
+  CHECK: node history/guide-render.mjs
   EXPECT: GUIDE BEHAVIOUR OK
   EVIDENCE: pending
 
