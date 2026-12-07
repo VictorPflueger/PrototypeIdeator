@@ -86,7 +86,7 @@ try {
     const issues = await page.evaluate(() => [...document.querySelectorAll(".issue-row")].map((tr) => ({ title: tr.querySelector(".issue-title")?.textContent, stake: tr.querySelector(".stake-cell strong")?.textContent, sub: tr.querySelector(".stake-sub")?.textContent })));
     const one = issues[0] || {};
     r.check(issues.length === 1 && one.title === want.title && one.stake === want.shown[lang].expected, `${lang}: one issue on screen, "${one.title}", at ${one.stake} a year, as PI4 says`);
-    const tile = await page.evaluate(() => document.querySelector("#kpi-stake .kpi-value").textContent);
+    const tile = await page.evaluate(() => (() => { const v = document.querySelector("#kpi-stake .vc-stat__value").cloneNode(true); v.querySelector(".kpi-was")?.remove(); return v.textContent.trim(); })());
     r.check(tile === want.shown[lang].expected, `${lang}: the at-stake tile shows ${tile}`);
     r.check(!outside.length && !errors.length, `${lang}: no request to any host and no page error${outside.length || errors.length ? `: ${[...outside, ...errors].join("; ")}` : ""}`);
     // Back to the files: they stay as read, and Start a new run sets the run aside with Undo; in the new run

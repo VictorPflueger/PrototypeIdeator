@@ -9,7 +9,9 @@
 //              only vc-theme, pi.lang and Vici's vc-guide note, with no database, cache or cookie, and the
 //              page asked no other host for anything;
 //   layout     at 1920 x 1080 and 1280 x 720, light and dark, English and German: no sideways scroll, no
-//              page scroll, no text cut off, the Your turn bar covers nothing, and no page error; and every
+//              page scroll (the exhibits scroll inside their own row), no text cut off, the band, the claim,
+//              the key figures, the exhibits, the decision bar and the byline each in their own row with none
+//              over another, and no page error; and every
 //              visible text reaches 4.5:1 and every icon 3:1 against the fill it sits on, as rendered (a
 //              callout keeps its pastel in the dark theme, so a page-theme token inside it can vanish); the
 //              live screens too (the dialog, a step at work, an error, a stopped step, the live report, from
@@ -17,15 +19,15 @@
 //              target at least 40 px, which prints TARGETS AT LEAST 40 PX; and, from 0.4.0, the report's
 //              views (the Report step of S1 to S3, the live report, the build brief's drawers), which print
 //              REPORT VIEWS LAID OUT;
-//   comb       the comb of ideas for every count from 1 to 10, drawn by the app's honeycomb() where the page
-//              draws it (the Ideate step at 1920 x 1080 and 1280 x 720, the report's cover on screen and on
-//              paper): no two cells overlap, every cell keeps inside its box and every label inside its cell;
+//   grid       the grid of idea cards for every count from 1 to 10, drawn by the app's ideaGrid() where the
+//              page draws it (the Ideate step at 1920 x 1080 and 1280 x 720, the report's cover on screen and
+//              on paper): no two cards overlap, every card keeps inside its box and every name inside its card;
 //   probe      the Ideator probe's console line (js/probe.js SNIPPET), run in the page as served under its
 //              security policy, against a stand-in for api.anthropic.com: it asks for the key in a dialog,
 //              sends three requests to the API host only, prints two tables, keeps nothing in storage
 //              and never writes the key to the console.
-// Prints PAGE LANGUAGES OK, PAGE TILES OK, PAGE STORAGE OK, COMB LAID OUT, PAGE LAYOUT OK and PAGE PROBE OK.
-// Usage: node tests/page.mjs [languages|tiles|storage|comb|layout|probe]
+// Prints PAGE LANGUAGES OK, PAGE TILES OK, PAGE STORAGE OK, GRID LAID OUT, PAGE LAYOUT OK and PAGE PROBE OK.
+// Usage: node tests/page.mjs [languages|tiles|storage|grid|layout|probe]
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { APP_ROOT, launchBrowser, serveStatic, NETWORK_NOISE, KEYS, MOCK_KEY } from "./lib/harness.mjs";
@@ -74,9 +76,12 @@ function report(name, results, token) {
 /** Every data-i18n text and data-i18n-attr attribute on the page against a dictionary: the mismatches. */
 const MISMATCHES = (dict) => {
   const out = [];
+  // The page writes a short form out where it first appears (js/shortforms.js): those words are its own.
+  const longForms = Object.entries(dict).filter(([k]) => k.startsWith("sf.")).map(([, v]) => ` (${v})`);
+  const own = (s) => longForms.reduce((x, l) => x.split(l).join(""), s);
   for (const el of document.querySelectorAll("[data-i18n]")) {
     const want = dict[el.dataset.i18n];
-    if (el.textContent !== want) out.push(`${el.dataset.i18n}: "${el.textContent.slice(0, 40)}"`);
+    if (own(el.textContent) !== want) out.push(`${el.dataset.i18n}: "${el.textContent.slice(0, 40)}"`);
   }
   for (const el of document.querySelectorAll("[data-i18n-attr]")) {
     for (const pair of el.dataset.i18nAttr.split(";")) {
@@ -94,7 +99,8 @@ try {
     const res = [];
     const { context, page, errors } = await open("");
     const first = await page.evaluate(() => ({ lang: document.documentElement.lang, title: document.getElementById("step-title").textContent, en: !!document.querySelector("#guide-en[open]"), de: !!document.querySelector("#guide-de[open]") }));
-    res.push([first.lang === "en-GB" && first.title === EN["scenario.s1.title"], `a German browser's first visit opens in English (${first.lang}, "${first.title}")`]);
+    const claimOf = (dict) => new RegExp(`^${dict["scenario.s1.title"].replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("\\{stake\\}", "\\S.*\\S")}$`);
+    res.push([first.lang === "en-GB" && claimOf(EN).test(first.title), `a German browser's first visit opens in English (${first.lang}, "${first.title}")`]);
     res.push([first.en && !first.de, "the English guide opens by itself, the German one doesn't"]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open]"));
@@ -105,7 +111,7 @@ try {
     const de = await page.evaluate(MISMATCHES, DE);
     res.push([!de.length, `after the switch every text, attribute and the title is German${de.length ? `: ${de.slice(0, 6).join(", ")}` : ""}`]);
     const stepDe = await page.evaluate(() => document.getElementById("step-title").textContent);
-    res.push([stepDe === DE["scenario.s1.title"], `the step on screen is drawn again in German: "${stepDe}"`]);
+    res.push([claimOf(DE).test(stepDe), `the step on screen is drawn again in German: "${stepDe}"`]);
     res.push([await page.evaluate(() => window.__noReload === true), "without a reload"]);
     const buttons = await page.evaluate(() => ({ en: document.querySelector('[data-vc-guide-open="guide-en"]').hidden, de: document.querySelector('[data-vc-guide-open="guide-de"]').hidden, pressed: document.querySelector('.lang-option[data-lang="de"]').getAttribute("aria-pressed") }));
     res.push([buttons.en && !buttons.de && buttons.pressed === "true", "only the German guide's button shows, and DE is pressed"]);
@@ -142,7 +148,7 @@ try {
     const res = [];
     for (const lang of ["en", "de"]) {
       const { context, page } = await open(`?guide=0&lang=${lang}`);
-      const tiles = await page.evaluate(() => [...document.querySelectorAll(".kpis [data-vc-kpi]")].map((el) => ({ id: el.id, en: el.dataset.vcKpi, de: el.dataset.vcKpiDe, label: el.querySelector(".vc-stat__label").textContent, value: el.querySelector(".kpi-value").textContent.trim(), note: el.querySelector(".kpi-note").textContent.trim() })));
+      const tiles = await page.evaluate(() => [...document.querySelectorAll(".kpis [data-vc-kpi]")].map((el) => ({ id: el.id, en: el.dataset.vcKpi, de: el.dataset.vcKpiDe, label: el.querySelector(".vc-stat__label").textContent, value: (() => { const v = el.querySelector(".vc-stat__value").cloneNode(true); v.querySelector(".kpi-was")?.remove(); return v.textContent.trim(); })(), note: el.querySelector(".kpi-note").textContent.trim() })));
       res.push([tiles.length === 4, `${lang}: four key figures (${tiles.length})`]);
       for (const tile of tiles) {
         const key = KPI[tile.id];
@@ -258,47 +264,44 @@ try {
     return { context, page, errors, ok: !!(await page.$(".live-measured")) };
   }
 
-  // ---- comb --------------------------------------------------------------------------------------------
-  // The comb of ideas for every count a run can have, 1 to 10, drawn by the app's own honeycomb() where the
-  // page draws it: in the Ideate step at both sizes, on the report's cover on screen, and on the cover as
-  // A4 prints it (its 178 mm of width). In a honeycomb two cells' centres lie at least a cell's height apart;
-  // closer, they overlap. Every cell keeps inside its box, and every label inside its cell.
-  if (want("comb")) {
+  // ---- grid --------------------------------------------------------------------------------------------
+  // The grid of idea cards for every count a run can have, 1 to 10, drawn by the app's own ideaGrid() where the
+  // page draws it: in the Ideate step at both sizes, on the report's cover on screen, and on the cover as A4
+  // prints it (its 265 mm of width, on A4 landscape). No two cards overlap, every card keeps inside its box, and every name
+  // inside its card.
+  if (want("grid")) {
     const res = [];
     const NAMES = ["Allowance Gap Agent", "Route Switch Desk", "Zertifikatslücken-Agent", "Instant Spot Quote", "Emissions per Box", "FuelEU Pool Planner", "Surcharge Explainer", "Spot-Sofortangebot", "Empty Moves Planner", "Leercontainer-Planer"];
     const LAY = async ({ n, names, where, print }) => {
-      const { honeycomb } = await import("/js/charts.js");
+      const { ideaGrid } = await import("/js/charts.js");
       const root = print ? document.querySelector("body > [data-vc-print]") : document;
       const old = root.querySelector(where);
       const ideas = names.slice(0, n).map((name, i) => ({ id: `P${i + 1}`, name }));
       const scores = Object.fromEntries(ideas.map((x, i) => [x.id, (4.7 - i * 0.15).toFixed(2)]));
       const still = !!old.closest(".vc-report");
-      const comb = honeycomb(ideas, { picks: ideas.slice(0, 3).map((x) => x.id), still, scores: still ? scores : null });
-      const keep = old.closest(".ideas-comb-wrap") || old;
-      keep.replaceWith(comb);
+      const grid = ideaGrid(ideas, { picks: ideas.slice(0, 3).map((x) => x.id), point: "P1", still, scores: still ? scores : null, lang: "en" });
+      old.replaceWith(grid);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const ul = comb.matches(".ideas-comb") ? comb : comb.querySelector(".ideas-comb");
-      const cells = [...ul.children].map((li) => li.getBoundingClientRect());
-      const h = cells[0].height;
-      let min = Infinity;
-      for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) {
-        const a = cells[i], b = cells[j];
-        min = Math.min(min, Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2));
+      const cards = [...grid.querySelectorAll(".idea-card")].map((c) => c.getBoundingClientRect());
+      let overlap = 0;
+      for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+        const x = cards[i], y = cards[j];
+        if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) overlap += 1;
       }
-      const box = ul.closest(print ? ".vc-report__page" : ".evidence, .vc-report__page");
+      const box = grid.closest(print ? ".vc-report__page" : ".evidence, .vc-report__page");
       const cs = getComputedStyle(box);
       const r = box.getBoundingClientRect();
       const inner = { left: r.left + parseFloat(cs.paddingLeft) - 1, right: r.right - parseFloat(cs.paddingRight) + 1, top: r.top - 1, bottom: r.bottom + 1 };
-      const outside = cells.filter((c) => c.left < inner.left || c.right > inner.right || c.top < inner.top || c.bottom > inner.bottom).length;
-      const spill = [...ul.querySelectorAll(".comb-tile")].filter((tile) => tile.scrollHeight > tile.clientHeight + 1 || tile.scrollWidth > tile.clientWidth + 1).map((tile) => tile.textContent.trim().slice(0, 24));
-      return { overlap: n > 1 && min < h * 0.99, min: Math.round(min), h: Math.round(h), outside, spill };
+      const outside = cards.filter((c) => c.left < inner.left || c.right > inner.right || c.top < inner.top || c.bottom > inner.bottom).length;
+      const spill = [...grid.querySelectorAll(".idea-card")].filter((card) => card.scrollHeight > card.clientHeight + 1 || card.scrollWidth > card.clientWidth + 1).map((card) => card.textContent.trim().slice(0, 24));
+      return { overlap, outside, spill, count: cards.length };
     };
     const verdict = (label, all) => {
-      const bad = all.filter(([, m]) => m.overlap || m.outside || m.spill.length);
-      return [!bad.length, `${label}: 1 to 10 ideas lay out with no two cells overlapping, every cell inside its box and every label inside its cell${bad.length ? `: ${bad.map(([n, m]) => `${n} ideas (centres ${m.min} px apart for cells ${m.h} px high${m.outside ? `, ${m.outside} outside` : ""}${m.spill.length ? `, labels spill: ${m.spill.join(", ")}` : ""})`).join("; ")}` : ""}`];
+      const bad = all.filter(([n, m]) => m.overlap || m.outside || m.spill.length || m.count !== n);
+      return [!bad.length, `${label}: 1 to 10 ideas lay out with no two cards overlapping, every card inside its box and every name inside its card${bad.length ? `: ${bad.map(([n, m]) => `${n} ideas (${m.count} cards, ${m.overlap} overlaps${m.outside ? `, ${m.outside} outside` : ""}${m.spill.length ? `, names spill: ${m.spill.join(", ")}` : ""})`).join("; ")}` : ""}`];
     };
     for (const [width, height] of [[1920, 1080], [1280, 720]]) {
-      for (const [step, where, label] of [[3, ".evidence .ideas-comb", "the Ideate step"], [6, "#report-doc .vc-report__cover .ideas-comb", "the report's cover"]]) {
+      for (const [step, where, label] of [[3, ".evidence .ideas-grid", "the Ideate step"], [6, "#report-doc .vc-report__cover .ideas-grid", "the report's cover"]]) {
         const { context, page, errors } = await open(`?guide=0&lang=en&scenario=s1&step=${step}`, { width, height, locale: "en-GB" });
         const all = [];
         for (let n = 1; n <= 10; n++) all.push([n, await page.evaluate(LAY, { n, names: NAMES, where, print: false })]);
@@ -307,19 +310,18 @@ try {
         await context.close();
       }
     }
-    // On paper: the print copy at A4's 178 mm between its margins, under the print styles. The window is A4's
-    // 210 mm wide, as a printed page is to its media queries, and the copy keeps to the 178 mm inside them.
+    // On paper: the print copy at A4 landscape's 265 mm between its margins, under the print styles.
     {
-      const { context, page, errors } = await open("?guide=0&lang=en&scenario=s1&step=6", { width: 794, height: 1123, locale: "en-GB" });
-      await page.evaluate(() => { window.Vici.report.prepare(document.getElementById("report-doc")); document.querySelector("body > [data-vc-print]").style.width = "178mm"; });
+      const { context, page, errors } = await open("?guide=0&lang=en&scenario=s1&step=6", { width: 1123, height: 794, locale: "en-GB" });
+      await page.evaluate(() => { window.Vici.report.prepare(document.getElementById("report-doc")); document.querySelector("body > [data-vc-print]").style.width = "265mm"; });
       await page.emulateMedia({ media: "print" });
       const all = [];
-      for (let n = 1; n <= 10; n++) all.push([n, await page.evaluate(LAY, { n, names: NAMES, where: ".vc-report__cover .ideas-comb", print: true })]);
+      for (let n = 1; n <= 10; n++) all.push([n, await page.evaluate(LAY, { n, names: NAMES, where: ".vc-report__cover .ideas-grid", print: true })]);
       res.push(verdict("the report's cover on paper", all));
       res.push([!errors.length, `the cover on paper: no page error${errors.length ? `: ${errors.slice(0, 2).join("; ")}` : ""}`]);
       await context.close();
     }
-    report("comb", res, "COMB LAID OUT");
+    report("grid", res, "GRID LAID OUT");
   }
 
   // ---- layout ------------------------------------------------------------------------------------------
@@ -349,15 +351,18 @@ try {
           if (r.height < 39.5 || r.width < 39.5) out.small.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).split(" ")[0]} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
         }
       }
-      const bar = document.getElementById("turn");
-      if (bar && visible(bar)) {
-        const b = bar.getBoundingClientRect();
-        for (const sib of bar.parentElement.children) {
-          if (sib === bar || !visible(sib)) continue;
-          const r = sib.getBoundingClientRect();
-          if (r.bottom > b.top + 1 && r.top < b.bottom - 1) out.covered.push(`${sib.className || sib.tagName} by ${Math.round(r.bottom - b.top)} px`);
-        }
+      // Vici's screen: the band, the claim with the key figures, the exhibits, the decision bar and the byline
+      // stand one under the other, the exhibits scrolling in their own row; none lies over another.
+      const rows = [[".vc-header", "the band"], [".vc-screen__head", "the claim and key figures"], ["#stage", "the exhibits"], ["#turn", "the decision bar"], [".vc-screen__foot", "the byline"]]
+        .map(([sel, what]) => [document.querySelector(sel), what]).filter(([el]) => el && visible(el));
+      for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+        const a = rows[i][0].getBoundingClientRect(), b = rows[j][0].getBoundingClientRect();
+        if (a.bottom > b.top + 1 && b.bottom > a.top + 1) out.covered.push(`${rows[i][1]} and ${rows[j][1]} overlap by ${Math.round(Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))} px`);
       }
+      // What scrolls inside the exhibits' row stays above the bar: nothing of the stage shows below its own box.
+      const stage = document.getElementById("stage");
+      const bar = document.getElementById("turn");
+      if (stage && bar && visible(bar) && getComputedStyle(stage).overflowY === "visible" && stage.scrollHeight > stage.clientHeight + 1) out.covered.push("the exhibits spill out of their row");
       return out;
     };
     // Rendered contrast: each visible text node's colour against the fill it sits on (a tag's or a step
@@ -405,7 +410,7 @@ try {
       for (const theme of ["light", "dark"]) {
         for (let step = 1; step <= 6; step++) states.push({ width, height, lang, theme, query: `?guide=0&lang=${lang}&scenario=s1&step=${step}`, name: `S1 step ${step}` });
         for (const extra of ["weights", "table", "stability"]) states.push({ width, height, lang, theme, query: `?guide=0&lang=${lang}&scenario=s1&step=4`, name: `S1 Score, ${extra}`, extra });
-        states.push({ width, height, lang, theme, query: `?guide=0&lang=${lang}&scenario=s1&step=1`, name: "S1 playing", extra: "play" });
+        states.push({ width, height, lang, theme, query: `?guide=0&lang=${lang}&scenario=s1&step=1`, name: "S1 Read, right after Start", extra: "start" });
         for (const to of ["s2", "s3"]) states.push({ width, height, lang, theme, query: `?guide=0&lang=${lang}&scenario=s1&step=4`, name: `Start after a switch to ${to.toUpperCase()}, with Undo`, extra: "undo", to });
         states.push({ width, height, lang, theme, query: `?guide=0&lang=${lang}`, name: "live intake", extra: "live" });
         states.push({ width, height, lang, theme, query: `?guide=0&lang=${lang}`, name: "live intake with files", extra: "files" });
@@ -421,7 +426,7 @@ try {
       const { context, page, errors } = await open(st.query, { width: st.width, height: st.height, theme: st.theme });
       if (st.extra === "weights") await page.click("#btn-weights");
       if (st.extra === "table" || st.extra === "stability") await page.click(`label:has(#view-${st.extra})`);
-      if (st.extra === "play") { await page.click("#btn-play"); await page.waitForTimeout(400); }
+      if (st.extra === "start") { await page.click("#btn-cta"); await page.waitForTimeout(400); }
       if (st.extra === "undo") {
         await page.click("#btn-weights");
         await page.focus("#w-value");
@@ -448,13 +453,13 @@ try {
       if (/step 6$/.test(st.name)) reportIssues.push(...(ok ? [] : [failures.at(-1)]), ...m.small, ...k.low);
       await context.close();
     }
-    res.push([!failures.length, `${states.length} views (every step of S1 to S3, Score's weights, table and stability, Play running, the Start step with Undo after a switch, the live intake before and after files) at 1920 x 1080 and 1280 x 720: no sideways or page scroll, nothing cut, nothing under the Your turn bar, no page error${failures.length ? `:\n      ${failures.slice(0, 12).join("\n      ")}` : ""}`]);
-    // Control: a story made taller than its panel is caught as covered or as page scroll.
+    res.push([!failures.length, `${states.length} views (every step of S1 to S3, Score's weights, table and stability, Read right after Start, the Start step with Undo after a switch, the live intake before and after files) at 1920 x 1080 and 1280 x 720: no sideways or page scroll, nothing cut, no row of the screen over another, no page error${failures.length ? `:\n      ${failures.slice(0, 12).join("\n      ")}` : ""}`]);
+    // Control: a decision bar pulled up over the exhibits is caught.
     {
       const { context, page } = await open("?guide=0&lang=en&scenario=s1&step=2", { width: 1280, height: 720 });
-      await page.evaluate(() => { const p = document.createElement("p"); p.textContent = "x"; p.className = "control-block"; p.style.minHeight = "600px"; document.querySelector(".story").insertBefore(p, document.getElementById("turn")); });
+      await page.evaluate(() => { document.getElementById("turn").style.setProperty("margin-top", "-200px"); });
       const m = await page.evaluate(MEASURE);
-      res.push([m.covered.length > 0 || m.scroll, "control: a block pushed under the Your turn bar is caught"]);
+      res.push([m.covered.length > 0 || m.scroll, `control: a decision bar pulled up over the exhibits is caught (${m.covered.join("; ") || "not caught"})`]);
       await context.close();
     }
     // The live screens (G17): the live-run dialog, a step whose agent is at work, an API error, a step that
@@ -474,7 +479,7 @@ try {
       if (!ok) liveFailures.push(`live ${st.kind}, ${st.width} x ${st.height}, ${st.theme}, ${st.lang}: ${JSON.stringify({ shown: view.ok, sideways: m.sideways, scroll: m.scroll, cut: m.cut.slice(0, 3), covered: m.covered, errors: view.errors })}`);
       await view.context.close();
     }
-    res.push([!liveFailures.length, `${liveStates.length} live views (the live-run dialog, a step at work, an API error, a step stopped after two failed checks, with its list of what the checks found closed and open, the live report and the live brief's drawer) at both sizes, in both themes and languages: no sideways or page scroll, nothing cut, nothing under the Your turn bar, no page error${liveFailures.length ? `:\n      ${liveFailures.slice(0, 12).join("\n      ")}` : ""}`]);
+    res.push([!liveFailures.length, `${liveStates.length} live views (the live-run dialog, a step at work, an API error, a step stopped after two failed checks, with its list of what the checks found closed and open, the live report and the live brief's drawer) at both sizes, in both themes and languages: no sideways or page scroll, nothing cut, no row of the screen over another, no page error${liveFailures.length ? `:\n      ${liveFailures.slice(0, 12).join("\n      ")}` : ""}`]);
     if (!liveFailures.length) console.log("LIVE VIEWS LAID OUT");
     // The idea drawer, the build brief's drawer and the guide sit over the page: their contrast and targets
     // are measured here, and the brief's drawer at both sizes for sideways scroll and cut text too.
@@ -503,15 +508,14 @@ try {
     const lowSeen = [...new Set(lowAll)];
     res.push([!lowSeen.length, `${measuredAll} texts and icons in those views, the idea drawer, the brief's drawer and the guide, light and dark: every text at least 4.5:1 and every icon 3:1 against its own fill${lowSeen.length ? `:\n      ${lowSeen.slice(0, 12).join("\n      ")}` : ""}`]);
     res.push([!briefFailures.length, `the build brief's drawer at both sizes, in both themes and languages: nothing wider than the drawer, no text cut, no page error${briefFailures.length ? `:\n      ${briefFailures.slice(0, 6).join("\n      ")}` : ""}`]);
-    // Control: a text in a pale grey on the Your turn bar's pastel is caught. (Before Vici's callout fix the
-    // page-theme --vc-on-accent-soft did this in the dark theme; a callout now gives it its own ink.)
+    // Control: a text in a pale grey on the decision bar's quiet ground is caught.
     {
-      const { context, page } = await open("?guide=0&lang=en", { width: 1280, height: 720, theme: "dark" });
+      const { context, page } = await open("?guide=0&lang=en", { width: 1280, height: 720, theme: "light" });
       await page.click("#btn-live");
       await page.waitForTimeout(250);
       await page.evaluate(() => { document.getElementById("cta-reason").style.color = "var(--vc-neutral-300)"; });
       const k = await page.evaluate(CONTRAST);
-      res.push([k.low.some((x) => x.includes("turn-reason")), `control: the reason under the action in a pale grey is caught on the bar's pastel (${k.low.find((x) => x.includes("turn-reason")) || "not caught"})`]);
+      res.push([k.low.some((x) => x.includes("turn-reason")), `control: the reason under the action in a pale grey is caught on the bar's ground (${k.low.find((x) => x.includes("turn-reason")) || "not caught"})`]);
       await context.close();
     }
     // Every target at least 40 px wide and tall (AC-14, brought forward to 0.3.0), with a control: a planted

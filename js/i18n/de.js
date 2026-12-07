@@ -99,7 +99,7 @@ export default {
   // ---- Start --------------------------------------------------------------------------------------------
   "scenario.s1.title": "Drei Challenger-Berichte zu Tidewell Lines: {stake} im Jahr auf dem Spiel",
   "scenario.s2.title": "Zwei Challenger-Berichte zu Arvento Drives: {stake} im Jahr auf dem Spiel",
-  "scenario.s3.title": "Ein Geschäftsbericht und eine SWOT zu Auental Energie: {stake} im Jahr auf dem Spiel",
+  "scenario.s3.title": "Ein Geschäftsbericht und ein Challenger-Bericht zu Auental Energie: {stake} im Jahr auf dem Spiel",
   "start.choose": "Unternehmen wählen",
   "start.documents": "Dokumente",
   "start.chosen": "{company} gewählt.",
@@ -567,7 +567,7 @@ export default {
   "rep.agent.merges": "der Leser",
   "rep.agent.ideator": "der Ideenfinder",
   "rep.agent.writer": "der Autor",
-  "report.lead": "Die Themenkarte, eine Seite je Idee, die Bewertung und ein Stimmzettel, bereit zum Druck auf A4.",
+  "report.lead": "Die Themenkarte, eine Seite je Idee, die Bewertung und ein Stimmzettel, bereit zum Druck auf A4 oder als PDF (portables Dokumentformat).",
   "report.pdf": "Als PDF speichern",
   "report.pdfHint": "Wählen Sie im Druckdialog „Als PDF speichern“ als Drucker.",
   "report.html": "HTML-Datei",

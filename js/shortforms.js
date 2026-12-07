@@ -52,6 +52,8 @@ export function writeOutShortForms(root = document.body) {
     let v = node.nodeValue;
     for (const [at, text] of edits.reverse()) v = v.slice(0, at) + text + v.slice(at);
     node.nodeValue = v;
+    // A tag keeps to one line; with a long form written out in it, it may wrap instead of widening its column.
+    node.parentElement.closest(".vc-tag")?.classList.add("sf-tag");
     wrote += edits.length;
   }
   return wrote;

@@ -80,10 +80,10 @@ export function fictionalLine(sc, lang, today) {
 
 /**
  * "Unchecked": a text the fact audit refused twice, shown rather than hidden (brief §5.10), with why in
- * its tooltip and for screen readers.
+ * words for screen readers (a projector shows no tooltip).
  */
 export function uncheckedTag(lang = getLang()) {
-  return h("span", { class: "vc-tag vc-tag--sm vc-tag--warning unchecked-tag", title: t("live.unchecked.why", null, lang) },
+  return h("span", { class: "vc-tag vc-tag--sm vc-tag--warning unchecked-tag" },
     h("span", { class: "vc-icon vc-icon--warning", "aria-hidden": "true" }), t("live.unchecked", null, lang),
     h("span", { class: "vc-visually-hidden" }, `: ${t("live.unchecked.why", null, lang)}`));
 }

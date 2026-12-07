@@ -64,16 +64,17 @@ async function startCheck() {
     for (const [lang, title] of [["en", "Prototype Ideator"], ["de", "Prototype Ideator"]]) {
       await page.goto(`${URL_BASE}?lang=${lang}&guide=0`, { waitUntil: "load" });
       await page.waitForSelector('html[data-boot="ready"]', { timeout: 30000 });
-      const shown = (await page.locator(".app-header .brand-name").innerText()).replace(/­/g, "").trim();
+      const shown = (await page.locator(".vc-header__brand").innerText()).replace(/­/g, "").trim();
       if (shown !== title) found.push(`the ${lang} page is named "${shown}"`);
       const htmlLang = await page.evaluate(() => document.documentElement.lang);
       if (htmlLang !== (lang === "de" ? "de" : "en-GB")) found.push(`the ${lang} page says its language is "${htmlLang}"`);
-      const values = await page.locator(".kpis .kpi-value").allInnerTexts();
+      const values = await page.evaluate(() => [...document.querySelectorAll(".kpis .vc-stat__value")].map((el) => { const v = el.cloneNode(true); v.querySelector(".kpi-was")?.remove(); return v.textContent.trim(); }));
       const shownValues = values.filter((v) => v.trim() && v.trim() !== "…").length;
       if (shownValues !== 4) found.push(`the ${lang} page shows ${shownValues} of four key figures with a value`);
       const step = (await page.locator("#step-title").innerText()).trim();
-      if (step !== DICT[lang]["scenario.s1.title"]) found.push(`the ${lang} page opens on "${step}"`);
-      const tape = (await page.locator(".app-header .vc-tag").first().innerText()).trim();
+      const [head, tail] = DICT[lang]["scenario.s1.title"].split("{stake}");
+      if (!(step.startsWith(head) && step.endsWith(tail) && step.length > head.length + tail.length)) found.push(`the ${lang} page opens on "${step}"`);
+      const tape = (await page.locator("#mode-tag").innerText()).trim();
       if (tape !== "SIMULATION") found.push(`the ${lang} header says "${tape}"`);
     }
   } catch (e) {

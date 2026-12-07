@@ -39,6 +39,7 @@ const { shortFormProblems } = await lib("shortforms.mjs");
 const { exhibitProblems } = await lib("exhibit.mjs");
 const { panelProblems } = await lib("panels.mjs");
 const { autoAdvanceProblems } = await lib("advance.mjs");
+const { designMdProblems, designColours } = await lib("design-md.mjs");
 const { SHORT_FORM_ALLOW } = await lib("shortforms.mjs");
 // Vici's short-form check counts a word's capitals across a hyphen, so a German compound of plain words
 // (Live-Lauf, Zertifikatslücken-Agent) or one that joins an allowed short form (KI-Agenten, agentic-AI) reads
@@ -268,7 +269,7 @@ for (const [lang, D] of [["en", EN], ["de", DE]]) {
 }
 
 // ---- the docs, as text --------------------------------------------------------------------------------------------
-for (const doc of ["README.md", "TECH_NOTES.md", "REVIEW.md", "PLAN.md", "tests/README.md", "vici/README.md"]) {
+for (const doc of ["README.md", "TECH_NOTES.md", "REVIEW.md", "PLAN.md", "DESIGN.md", "DEMO_SCRIPT.md", "tests/README.md", "vici/README.md"]) {
   const there = existsSync(path.join(APP_ROOT, doc));
   const p = there ? writingProblems(page([read(doc).replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, "")])) : ["missing"];
   check(!p.length, `${doc} keeps the writing rules${p.length ? `: ${p.join("; ")}` : ""}`);
@@ -278,6 +279,15 @@ for (const doc of ["README.md", "TECH_NOTES.md", "REVIEW.md", "PLAN.md", "tests/
 const pin = (readIf("vici/README.md").match(/commit \*\*`([0-9a-f]{7,40})`\*\*/) || [])[1];
 const ref = (readIf(".github/workflows/tests.yml").match(/repository: VictorPflueger\/ViciDesign\s+ref: ([0-9a-f]{7,40})/) || [])[1];
 check(pin && ref && ref.startsWith(pin), `vici/README.md and the workflow name the same ViciDesign commit (${pin} and ${ref})`);
+// DESIGN.md names its colours after Vici's light-theme tokens, with the values Vici's own DESIGN.md gives them at
+// the pinned commit (which ViciDesign's build holds to its tokens).
+let viciDesign = null;
+try { viciDesign = execFileSync("git", ["show", `${pin}:DESIGN.md`], { cwd: dir, encoding: "utf8" }); } catch { viciDesign = existsSync(path.join(dir, "DESIGN.md")) ? readFileSync(path.join(dir, "DESIGN.md"), "utf8") : null; }
+const lightRoles = Object.fromEntries(designColours(viciDesign || "") || []);
+control(designMdProblems(readIf("DESIGN.md").replace(/(\n  text: )"#[0-9a-f]+"/, '$1"#000000"'), lightRoles).some((p) => /colors\.text is #000000/.test(p)), "designMdProblems catches a colour that is not its token's value");
+const designP = Object.keys(lightRoles).length >= 4 ? designMdProblems(existsSync(path.join(APP_ROOT, "DESIGN.md")) ? read("DESIGN.md") : null, lightRoles) : ["Vici's DESIGN.md at the pin has no colours"];
+check(!designP.length, `DESIGN.md names its colours after Vici's light tokens, with their values${designP.length ? `: ${designP.join("; ")}` : ""}`);
+
 let head = null;
 try { head = execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(); } catch { /* not a git checkout */ }
 check(!head || !pin || head.startsWith(pin), `the ViciDesign checkout is at that commit (${head ? head.slice(0, 7) : "not a git checkout"})`);

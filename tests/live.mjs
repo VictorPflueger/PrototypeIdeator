@@ -135,7 +135,7 @@ const messages = (net) => net.filter((x) => x.method === "POST" && /\/v1\/messag
 const stepIs = (page, name) => page.waitForFunction((n) => !!document.querySelector(`.step[data-step="${n}"]`) && !document.querySelector("#turn[aria-busy]"), name, { timeout: 30000 });
 const turn = (page) => page.evaluate(() => document.getElementById("turn")?.innerText.replace(/\s+/g, " ").trim() || "");
 const turnKind = (page) => page.evaluate(() => [...(document.getElementById("turn")?.classList || [])].find((c) => /^turn-bar--/.test(c))?.slice(10) || "");
-const tiles = (page) => page.evaluate(() => Object.fromEntries(["stake", "covered", "top", "cost"].map((k) => [k, { value: document.querySelector(`#kpi-${k} .kpi-value`).textContent, note: document.querySelector(`#kpi-${k} .kpi-note`).textContent }])));
+const tiles = (page) => page.evaluate(() => Object.fromEntries(["stake", "covered", "top", "cost"].map((k) => [k, { value: (() => { const v = document.querySelector(`#kpi-${k} .vc-stat__value`).cloneNode(true); v.querySelector(".kpi-was")?.remove(); return v.textContent.trim(); })(), note: document.querySelector(`#kpi-${k} .kpi-note`).textContent }])));
 const waitStopped = (page) => page.waitForFunction(() => document.querySelector("#turn.turn-bar--stopped"), null, { timeout: 30000 });
 
 /** Run it live, then the files in, and the number of ideas. */
@@ -356,7 +356,7 @@ try {
       const read = await tiles(page);
       const agent = await page.textContent(".agent-line");
       res.push([read.stake.value !== "…" && read.covered.value === "…" && read.top.value === "…" && read.cost.note.includes(fmtEur(0.5, lang)), `${lang}: after reading, At stake answers (${read.stake.value}), Issues covered and Top score wait, and Session cost shows the spend with the cap (${read.cost.value}, ${read.cost.note})`]);
-      res.push([agent.includes(d["read.agent.handoff.other"].split("{n}")[0].trim().split(".")[0]), `${lang}: the lilac line says the challengers' files were read and compared`]);
+      res.push([agent.includes(d["read.agent.handoff.other"].split("{n}")[0].trim().split(".")[0]), `${lang}: the AI line says the challengers' files were read and compared`]);
       // Keep, merge and park: a merged issue is kept apart, then parked (no recorded idea names it), so the
       // Ideator gets the issues as decided.
       const rows = await page.$$eval(".issue-row", (trs) => trs.map((tr) => ({ id: tr.dataset.issue, status: [...tr.classList].find((c) => /^issue-row--(kept|merged|parked)$/.test(c)) })));
@@ -374,9 +374,9 @@ try {
       const ideaReq = fake.requests[1]?.req;
       const sent = JSON.parse(ideaReq.messages[0].content.at(-1).text);
       res.push([!sent.issues.some((i) => i.id === target) && sent.issues.length === 8, `${lang}: the Ideator gets the ${sent.issues.length} kept issues as decided, the parked one out`]);
-      const cells = await page.$$eval(".comb-cell, [data-idea]", (els) => els.length);
+      const cells = await page.$$eval(".idea-card", (els) => els.length);
       const ideas = await tiles(page);
-      res.push([cells >= 8 && ideas.covered.value !== "…" && ideas.top.value !== "…", `${lang}: eight ideas in the honeycomb, and Issues covered (${ideas.covered.value}) and Top score (${ideas.top.value}) answer`]);
+      res.push([cells >= 8 && ideas.covered.value !== "…" && ideas.top.value !== "…", `${lang}: eight idea cards, and Issues covered (${ideas.covered.value}) and Top score (${ideas.top.value}) answer`]);
       const guard = await page.evaluate(() => { const e = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
       res.push([guard, `${lang}: with ideas on screen, leaving the page asks first (the result isn't downloaded yet)`]);
       await toReport(page);
@@ -409,7 +409,7 @@ try {
       await stepIs(page, "read");
       const rows = await page.$$eval(".issue-row", (trs) => trs.length);
       const agent = await page.textContent(".agent-line");
-      res.push([rows > 0 && !net.length && agent.includes(d["read.agent.handoffNone"]), `${lang}: ${rows} issues on screen with no request to any host, and the lilac line says so`]);
+      res.push([rows > 0 && !net.length && agent.includes(d["read.agent.handoffNone"]), `${lang}: ${rows} issues on screen with no request to any host, and the AI line says so`]);
       await page.click("#btn-cta");
       await page.waitForSelector("#live-dialog[open]");
       res.push([!net.length, `${lang}: Find prototype ideas asks for the key first, still with nothing sent`]);
@@ -453,7 +453,7 @@ try {
     const first = await status();
     const ids = Object.keys(first);
     res.push([fake.agents().join() === "reader,reader" && ids.length === good.issues.length && Object.values(first).every((x) => x === "kept"), `the run reads S3's PDF alone, its first answer sent back once, and shows ${ids.length} issues, all kept`]);
-    const lead = await page.$eval(".story .step-lead", (e) => e.textContent);
+    const lead = await page.$eval(".vc-screen__head .step-lead", (e) => e.textContent);
     res.push([lead === EN["read.lead.none"], "the lead says every issue starts as kept"]);
     const stake0 = (await tiles(page)).stake.value;
     // Park an issue with euros at stake, so the tile moves; merge another; Keep undoes the merge.

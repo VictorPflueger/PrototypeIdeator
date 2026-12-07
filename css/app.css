@@ -118,11 +118,13 @@
 .issue-table { width: 100%; }
 .issue-table th, .issue-table td { vertical-align: top; }
 .issue-cell { font-weight: var(--vc-weight-regular); min-width: 14rem; }
+/* A tag with a short form written out in it (js/shortforms.js) wraps instead of widening the issue's column. */
+.vc-tag.sf-tag { white-space: normal; }
 .issue-title { display: block; font-weight: var(--vc-weight-semibold); color: var(--vc-text); line-height: 1.3; }
 .issue-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); }
 .found { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .found-quote { display: block; flex-basis: 100%; font-style: italic; color: var(--vc-text-muted); }
-.found-check { font-style: normal; color: var(--vc-text-subtle); }
+.found-check { font-style: normal; color: var(--vc-text-muted); }
 .issue-kpis { display: inline; }
 .issue-kpis__label { font-weight: var(--vc-weight-semibold); margin-right: 4px; }
 .issue-status { display: block; margin-top: 4px; font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-semibold); color: var(--vc-text); }
@@ -392,7 +394,7 @@ button.idea-card:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-
   .pi-report .vc-table :is(th, td) { padding-block: 2px; }
   .pi-report .vc-table :is(th, td) { padding: 1mm 1.6mm; }
   .pi-report .rating-cells .vc-rating__cell { width: 11px; height: 9.5px; }
-  .pi-report .rep-glance { font-size: 8.5pt; }
+  .pi-report .rep-glance { font-size: 8.2pt; }
   /* On paper the numbers' heads fit narrower columns, so the idea and what it does take the room back. */
   .rep-glance thead th:nth-child(1) { width: 7%; }
   .rep-glance thead th:nth-child(2) { width: 32%; }
@@ -425,6 +427,21 @@ button.idea-card:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-
   .pi-report .rep-page--idea .idea-facts .muted { font-size: 7.5pt; line-height: 1.25; }
   .pi-report .rep-page--idea .ratings-table :is(th, td) { padding-block: 0.6mm; }
   .rep-idea-tags { margin: -4px 0 6px !important; }
+  /* Vici 2.0 prints a report on A4 landscape, as a deck: an idea's fact sheet runs in two columns, its
+     sections whole, and the glance sets its chart beside its table, so each still takes one sheet. */
+  .pi-report .rep-page--idea .idea-page { display: block; columns: 2; column-gap: 8mm; }
+  .pi-report .rep-page--idea { font-size: 8.5pt; line-height: 1.22; }
+  .pi-report .vc-report__cover .ideas-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.5mm; margin-top: 5mm; }
+  .pi-report .ideas-grid--still .vc-card__body { padding: 2mm 2.6mm; }
+  .pi-report .ideas-grid--still .idea-card__name { font-size: 10pt; }
+  .pi-report .rep-page--idea .idea-page > * { break-inside: avoid; margin: 0 0 2.4mm; }
+  .pi-report .rep-page--idea .idea-page > :is(.idea-what, .idea-facts) { column-span: all; }
+  .pi-report .rep-page--idea :is(.idea-section--ratings, .idea-section--how, .idea-section--figures) { break-inside: auto; }
+  .pi-report .rep-page--idea .idea-how > div { break-inside: avoid; }
+  .pi-report .rep-page--glance { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 2fr); column-gap: 6mm; align-items: start; }
+  .pi-report .rep-page--glance > * { grid-column: 1 / -1; }
+  .pi-report .rep-page--glance > .rep-table-wrap { grid-column: 1; grid-row: 3; }
+  .pi-report .rep-page--glance > .rep-chart { grid-column: 2; grid-row: 3; margin-top: 0; }
   .rep-stats { margin: 2px 0 4px; }
   .rep-stat.vc-stat { padding: 5px 8px; }
 }

@@ -99,7 +99,7 @@ export default {
   // ---- Start --------------------------------------------------------------------------------------------
   "scenario.s1.title": "Three challenger reports on Tidewell Lines put {stake} a year at stake",
   "scenario.s2.title": "Two challenger reports on Arvento Drives put {stake} a year at stake",
-  "scenario.s3.title": "An annual report and a SWOT on Auental Energie put {stake} a year at stake",
+  "scenario.s3.title": "An annual report and a challenger's review of Auental Energie put {stake} a year at stake",
   "start.choose": "Choose a company",
   "start.documents": "Documents",
   "start.chosen": "{company} chosen.",
@@ -567,7 +567,7 @@ export default {
   "rep.agent.merges": "the Reader",
   "rep.agent.ideator": "the Ideator",
   "rep.agent.writer": "the Writer",
-  "report.lead": "The issue map, a page per idea, the scoring and a vote sheet, ready to print on A4.",
+  "report.lead": "The issue map, a page per idea, the scoring and a vote sheet, ready to print on A4 or save as a PDF (portable document format).",
   "report.pdf": "Save as PDF",
   "report.pdfHint": "In the print dialog, choose Save as PDF as the printer.",
   "report.html": "HTML file",
