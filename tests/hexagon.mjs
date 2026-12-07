@@ -24,9 +24,13 @@ import { NAME, hexagonTour } from "./lib/prototype.mjs";
 
 /**
  * Allowed round things, each with its reason: { file or state, match (a substring of the finding),
- * reason }. Empty: nothing in the app is round.
+ * reason }. Only Vici's own spinner is round: nothing of the app's is.
  */
-const EXCEPTIONS = [];
+const EXCEPTIONS = [
+  // Vici 2.0 draws its spinner as a ring (border-radius: var(--vc-radius-round), 50 %), the one round shape it
+  // ships; the page shows it only on the loading screen, which a slow runner can still show as the guide opens.
+  { match: "span.vc-spinner: corner radius 50%", reason: "Vici 2.0's own loading spinner, a ring by design, seen while the page boots" }
+];
 
 const SKIP_DIRS = new Set(["vici", "vendor", "tests", "tools", "node_modules", ".git", ".github"]);
 const KINDS = { ".css": "css", ".html": "html", ".svg": "svg", ".js": "js", ".mjs": "js" };
