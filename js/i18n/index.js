@@ -1,6 +1,6 @@
 // Both languages. English is the default on every first visit, whatever the browser's language; German
 // is one click away (brief §5). The choice: ?lang=de or ?lang=en in the address wins and becomes the
-// stored choice; otherwise the stored choice (localStorage, under STORAGE.lang of config.js); otherwise English. <html lang>
+// stored choice; otherwise the stored choice (kept by js/lang.js under STORAGE.lang of config.js); otherwise English. <html lang>
 // follows. A change re-renders every view through onLang(), without a reload.
 //
 // Every user-visible string lives in en.js and de.js under the same keys. Values may hold
@@ -21,11 +21,14 @@ let lang = "en";
 const listeners = new Set();
 const missing = new Set();
 
+// The stored choice goes through js/lang.js, the one file of the page that touches storage (under
+// STORAGE.lang of config.js); without it, as in a test in Node, nothing is stored.
+const keeper = () => globalThis.piLangStore || null;
 function readStored() {
-  try { return localStorage.getItem(STORAGE.lang); } catch { return null; }
+  return keeper()?.read() ?? null;
 }
 function store(value) {
-  try { localStorage.setItem(STORAGE.lang, value); } catch { /* storage blocked: the choice lasts this page only */ }
+  keeper()?.write(value);
 }
 
 /**

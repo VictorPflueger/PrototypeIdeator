@@ -5,8 +5,8 @@
 // simulation stands under them as a quiet link (PLAN.md §2, fix 4).
 
 import { h } from "../dom.js";
-import { t } from "../i18n/index.js";
-import { heading, agentLine, turnBar, storyPanel, uncheckedNote } from "./common.js";
+import { t, tn } from "../i18n/index.js";
+import { heading, agentLine, turnBar, storyPanel, evidencePanel, uncheckedNote } from "./common.js";
 
 /** The downloads as quiet buttons: the PDF when onPdf is given (a stopped run's bar), the HTML file, the ideas file. */
 export function downloadButtons({ onPdf = null, onHtml, onJson }) {
@@ -34,7 +34,6 @@ export function renderReport(ctx) {
   const save = live ? h("button", { type: "button", class: "vc-button vc-button--ghost vc-button--sm save-run", dataset: { action: "save-run" }, on: { click: live.onSave } }, t("report.save")) : null;
   const turn = turnBar({
     kind: "turn",
-    inline: true,
     text: t("report.turn"),
     action: { label: t("report.pdf"), icon: "download", onClick: ctx.onPdf },
     actions: [brief],
@@ -43,15 +42,13 @@ export function renderReport(ctx) {
   // At 1280 × 720 the story holds the step's words and the bar; what a live run cost and Save run as
   // simulation stand with the report they belong to.
   return h("div", { class: "step", dataset: { step: "report" } },
-    storyPanel(
-      ...heading(t("report.title"), t("report.lead")),
+    storyPanel({ relation: "report" },
+      // A run that stopped before the ideas has no shortlist: the claim then says only that the report is ready.
+      ...heading(ctx.run.shortlist.picks.length ? tn("report.title", ctx.run.shortlist.picks.length, { name: ctx.run.ideas.find((i) => i.id === ctx.run.shortlist.picks[0]?.idea)?.name || "" }) : t("report.title.none"), t("report.lead")),
       agentLine(live?.agentExtra ? `${t("report.agent")} ${live.agentExtra}` : t("report.agent")),
       unchecked.size ? uncheckedNote() : null,
       turn),
-    h("section", { class: "panel evidence", "aria-labelledby": "evidence-title" },
-      h("div", { class: "panel-head report-head" },
-        h("h2", { class: "panel-title", id: "evidence-title" }, t("report.panel")),
-        h("div", { class: "turn-downloads report-downloads" }, downloadButtons({ onHtml: ctx.onHtml, onJson: ctx.onJson }), save)),
+    evidencePanel({ title: t("report.panel"), head: h("span", { class: "turn-downloads report-downloads" }, downloadButtons({ onHtml: ctx.onHtml, onJson: ctx.onJson }), save), source: t("report.source") },
       live ? h("p", { class: "step-note live-measured" }, live.measured, " ", h("span", { class: "live-cutoff" }, live.cutoff)) : null,
       h("div", { class: "report-view" }, ctx.report)));
 }

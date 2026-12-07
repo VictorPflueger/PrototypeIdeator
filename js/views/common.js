@@ -1,79 +1,89 @@
-// What every step's view shares: the title and lead the reading time is measured on, the lilac line that
-// says what an agent did, the Your turn bar with the step's one primary action, the fictional-company
-// line with the scenario's date, and names for ids, so no record id ever reaches the screen.
+// What every step's view shares (Vici 2.0's screen, PLAN.md §10): the claim with its figure under the
+// highlighter and the lead under it, which js/presenter.js moves into the screen's head beside the key
+// figures; the two panels, the evidence as a numbered exhibit with its source line and what the agents did,
+// each with its own label; the line that says what an agent did, with the AI's mark; the decision bar
+// (vc-turn) with the step's one primary action, which js/presenter.js puts under the panels; the
+// fictional-company line with the scenario's date; and names for ids, so no record id ever reaches the screen.
 
 import { h } from "../dom.js";
 import { t, getLang } from "../i18n/index.js";
 import { fmtDate } from "../format.js";
 import { ageInDays, STALE_AFTER_DAYS } from "../scenarios.js";
 
-/** The step's title (focused on arrival) and its lead; both count towards Play's reading time. */
+// The figure a claim carries: an amount in euros, "7 of 9" or "7 von 9", else the first number. The words
+// around it stay as they are, and the figure goes under the highlighter.
+const FIGURE = /\d[\d.,]*\s?(?:Tsd\.|Mio\.|Mrd\.)\s?€|\d[\d.,]*\s?€|€\s?\d[\d.,]*\s?(?:k|m|bn)?|\d[\d.,]*\s(?:of|von)\s\d[\d.,]*|\d[\d.,]*/u;
+
+/** A claim's words with its figure in a mark: [before, mark, after], or the words alone without a figure. */
+export function claimParts(text) {
+  const m = String(text).match(FIGURE);
+  if (!m) return [String(text)];
+  return [text.slice(0, m.index), h("mark", {}, m[0].trim()), text.slice(m.index + m[0].trimEnd().length)];
+}
+
+/** The step's claim (focused on arrival) with its figure marked, and its lead. */
 export function heading(title, lead) {
   return [
-    h("h1", { class: "step-title", id: "step-title", tabindex: "-1", "data-read": "" }, title),
-    lead ? h("p", { class: "step-lead", "data-read": "" }, lead) : null
+    h("h1", { class: "vc-claim step-title", id: "step-title", tabindex: "-1" }, claimParts(title)),
+    lead ? h("p", { class: "step-lead" }, lead) : null
   ];
 }
 
-/** One sentence on what an agent did, in lilac with the AI tag: what the AI wrote or suggested. */
+/** One sentence on what an agent did, with the AI's mark (Vici's AI callout): what the AI wrote or suggested. */
 export function agentLine(text) {
-  return h("p", { class: "agent-line", "data-read": "" },
-    h("span", { class: "vc-tag vc-tag--feature vc-tag--sm ai-tag" }, h("span", { class: "vc-icon vc-icon--sparkle", "aria-hidden": "true" }), t("ai.tag")),
-    h("span", {}, text));
+  return h("div", { class: "vc-callout vc-callout--ai agent-line" },
+    h("span", { class: "vc-callout__cell", "aria-hidden": "true" }, h("span", { class: "vc-icon vc-icon--sparkle" })),
+    h("div", { class: "vc-callout__body" }, h("p", { class: "vc-callout__title" }, t("ai.tag")), h("p", {}, text)));
 }
 
 const TURN_TITLES = { turn: "turn.yours", decision: "turn.decision", next: "turn.next", busy: "turn.busy", stopped: "turn.stopped" };
-const TURN_ICONS = { turn: "hand", decision: "hand", next: "arrow-right", stopped: "warning" };
 
 /**
- * The Your turn bar: the one primary action of the step, where the eye is. kind: "turn" (your turn),
- * "decision" (your decision), "next" (the story goes on), "busy" (an agent is working: lilac, with Stop)
- * or "stopped" (a live run stopped: honey, with what to do next). action: { label, icon, onClick,
- * disabled, reason, secondary }. actions: the other ways on, quiet buttons beside the action in a
- * stopped bar or an inline one, whose text takes the bar's whole width. extra: what goes under the text.
+ * The decision bar (Vici's vc-turn, "Your turn"): what to do in words and the step's one primary action, which
+ * names where it leads. kind: "turn" (your turn), "decision" (your decision), "next" (the story goes on),
+ * "busy" (an agent is working, with the AI's mark and Stop) or "stopped" (a live run stopped, with what to do
+ * next). action: { label, icon, onClick, disabled, reason, secondary }. actions: the other ways on, quieter
+ * buttons after the action. extra: what goes under the text. js/presenter.js puts the bar under the panels and
+ * adds Back. Where the page waits for the person, the action draws the eye once (vc-attention); nothing
+ * presses it but the person.
  */
-export function turnBar({ kind = "turn", text, action, actions = [], extra = null, inline = false }) {
+export function turnBar({ kind = "turn", text, action, actions = [], extra = null }) {
   const title = t(TURN_TITLES[kind] || TURN_TITLES.turn);
   const button = h("button", {
     type: "button",
-    class: ["vc-button", action.secondary ? "vc-button--secondary" : "", "cta", ["turn", "decision", "stopped"].includes(kind) ? "vc-attention" : ""],
+    class: ["vc-button", action.secondary ? "vc-button--secondary" : "", "cta", ["turn", "decision", "stopped"].includes(kind) && !action.disabled ? "vc-attention" : ""],
     id: "btn-cta",
     disabled: action.disabled || undefined,
     "aria-describedby": action.reason ? "cta-reason" : undefined,
     on: { click: () => { if (!action.disabled) action.onClick(); } }
   }, action.icon ? h("span", { class: `vc-icon vc-icon--${action.icon}`, "aria-hidden": "true" }) : null, h("span", {}, action.label));
-  const cell = kind === "busy"
-    ? h("span", { class: "vc-callout__cell", "aria-hidden": "true" }, h("span", { class: "vc-spinner vc-spinner--sm turn-spinner" }))
-    : h("span", { class: "vc-callout__cell", "aria-hidden": "true" }, h("span", { class: `vc-icon vc-icon--${TURN_ICONS[kind] || "hand"}` }));
-  const stopped = kind === "stopped";
-  const within = stopped || inline;
-  return h("div", { class: ["vc-callout", kind === "busy" ? "vc-callout--ai" : stopped ? "vc-callout--caution" : "", "turn-bar", `turn-bar--${kind}`, inline ? "turn-bar--inline" : ""], id: "turn", "aria-busy": kind === "busy" ? "true" : undefined },
-    cell,
-    h("div", { class: "vc-callout__body" },
-      h("p", { class: "vc-callout__title" }, title),
-      text ? h("p", { class: "turn-text" }, text) : null,
-      action.reason ? h("p", { class: "turn-reason", id: "cta-reason" }, action.reason) : null,
-      h("p", { class: "foot-note", id: "foot-note", "aria-live": "off" }),
-      within ? h("div", { class: "turn-actions" }, button, ...actions) : null,
+  const mark = kind === "busy"
+    ? h("span", { class: "vc-spinner vc-spinner--sm turn-spinner", "aria-hidden": "true" })
+    : kind === "stopped" ? h("span", { class: "vc-icon vc-icon--warning turn-icon", "aria-hidden": "true" }) : null;
+  return h("div", { class: ["vc-turn", "turn-bar", `turn-bar--${kind}`], id: "turn", role: "region", "aria-label": t("turn.region"), "aria-busy": kind === "busy" ? "true" : undefined },
+    h("div", { class: "vc-turn__text turn-words" },
+      h("strong", { class: "vc-turn__title" }, mark, kind === "busy" ? h("span", { class: "vc-tag vc-tag--feature vc-tag--sm ai-tag" }, h("span", { class: "vc-icon vc-icon--sparkle", "aria-hidden": "true" }), t("p.ai")) : null, h("span", {}, title)),
+      text ? h("span", { class: "turn-text" }, text) : null,
+      action.reason ? h("span", { class: "turn-reason", id: "cta-reason" }, action.reason) : null,
       extra),
-    within ? null : button);
+    h("div", { class: "turn-actions" }, button, ...actions));
 }
 
-/** "Fictional company, illustrative figures", the scenario's date and, after 90 days, Check for updates. */
+/** "Fictional company, illustrative figures", the scenario's date and, after 90 days, a note that the facts may have changed. */
 export function fictionalLine(sc, lang, today) {
   const stale = ageInDays(sc.as_of, today) > STALE_AFTER_DAYS;
   return h("p", { class: "fiction-line" },
     h("span", { class: "vc-tag vc-tag--sm fiction-tag" }, t("fiction.tag")),
     h("span", {}, t("fiction.asOf", { date: fmtDate(sc.as_of, lang) })),
-    stale ? h("a", { class: "vc-link stale-link", href: "https://github.com/VictorPflueger/PrototypeIdeator/blob/main/DATA_SOURCES.md", rel: "noopener", target: "_blank" }, t("fiction.update"), h("span", { class: "vc-visually-hidden" }, t("p.newTab"))) : null);
+    stale ? h("span", { class: "stale-note" }, t("fiction.update")) : null);
 }
 
 /**
  * "Unchecked": a text the fact audit refused twice, shown rather than hidden (brief §5.10), with why in
- * its tooltip and for screen readers.
+ * words for screen readers (a projector shows no tooltip).
  */
 export function uncheckedTag(lang = getLang()) {
-  return h("span", { class: "vc-tag vc-tag--sm vc-tag--warning unchecked-tag", title: t("live.unchecked.why", null, lang) },
+  return h("span", { class: "vc-tag vc-tag--sm vc-tag--warning unchecked-tag" },
     h("span", { class: "vc-icon vc-icon--warning", "aria-hidden": "true" }), t("live.unchecked", null, lang),
     h("span", { class: "vc-visually-hidden" }, `: ${t("live.unchecked.why", null, lang)}`));
 }
@@ -83,21 +93,42 @@ export function uncheckedNote(lang = getLang()) {
   return h("p", { class: "step-note unchecked-note" }, uncheckedTag(lang), h("span", {}, t("live.unchecked.why", null, lang)));
 }
 
-/** A small tag: the tone is a Vici tag modifier (feature for AI, neutral otherwise). */
+/** A small tag: the tone is a Vici tag modifier (feature for AI, warning, neutral otherwise). */
 export function tag(text, tone = "", icon = "") {
   return h("span", { class: ["vc-tag", "vc-tag--sm", tone ? `vc-tag--${tone}` : ""] }, icon ? h("span", { class: `vc-icon vc-icon--${icon}`, "aria-hidden": "true" }) : null, text);
 }
 
-/** The panel on the right: a title and its content. */
-export function evidencePanel(titleText, ...children) {
-  return h("section", { class: "panel evidence", "aria-labelledby": "evidence-title" },
-    h("h2", { class: "panel-title", id: "evidence-title" }, titleText),
-    ...children);
+// The exhibits are numbered by the step on screen: js/presenter.js sets it before a step is drawn, so the
+// evidence of step 3 is "Exhibit 3.1" ("Abbildung 3.1").
+let exhibitStep = 1;
+export function setExhibitStep(n) { exhibitStep = n; }
+
+/**
+ * The evidence: a panel labelled for what it is, holding the step's exhibit, a numbered figure with its
+ * caption, its content (one point at most, the rest grey) and its source line. title: the caption's words;
+ * source: where its figures come from; head: controls that stand beside the caption, such as a view switch.
+ */
+export function evidencePanel(title, ...children) {
+  const opts = title && typeof title === "object" && !(title instanceof Node) ? title : { title };
+  return h("section", { class: "panel evidence", "data-vc-panel": "", "aria-labelledby": "evidence-title" },
+    h("p", { class: "vc-panel-label" }, t("panel.evidence")),
+    h("figure", { class: "vc-exhibit", dataset: { step: String(exhibitStep) } },
+      h("figcaption", { id: "evidence-title", class: "evidence-caption" },
+        h("span", { class: "vc-exhibit__no" }, t("exhibit.no", { n: `${exhibitStep}.1` })),
+        h("span", { class: "panel-title" }, opts.title),
+        opts.head ? h("span", { class: "panel-head" }, opts.head) : null),
+      ...children,
+      h("p", { class: "vc-exhibit__source" }, opts.source || t("exhibit.source"))));
 }
 
-/** The panel on the left: the story, ending with the Your turn bar. */
+/** What the agents did and what you do: the other panel, labelled for what it is, with the one sentence that
+    says how the two panels relate (Vici checks it on every screen that shows both); relation: false leaves it out, and a step's name ("read") gives that step's own sentence. */
 export function storyPanel(...children) {
-  return h("section", { class: "panel story", "aria-labelledby": "step-title" }, ...children);
+  const opts = children[0] && children[0].relation !== undefined && !(children[0] instanceof Node) ? children.shift() : {};
+  return h("section", { class: "panel story", "data-vc-panel": "", "aria-label": t("panel.story") },
+    h("p", { class: "vc-panel-label" }, t("panel.story")),
+    opts.relation !== false ? h("p", { class: "panels-relation", "data-vc-relation": "" }, typeof opts.relation === "string" ? t(`panel.relation.${opts.relation}`) : t("panel.relation")) : null,
+    ...children);
 }
 
 /** Names for ids: an issue's title, an idea's name; ids stay in data attributes, never on screen. */

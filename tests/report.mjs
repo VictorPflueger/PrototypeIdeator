@@ -9,8 +9,8 @@
 //              (AC-13); the print copy goes again afterwards
 //   tables     no table of the report cuts a heading or runs past its sheet, for S1 to S3 in both
 //              languages, on screen at 1920 x 1080 and 1280 x 720 and on paper
-//   format     the printed report in the SWOT and PESTEL Challengers' format: text at 9.5 pt, an idea's
-//              fact sheet at 9 pt, table heads in sentence case that wrap, each idea on a sheet of its own
+//   format     the printed report on Vici 2.0's A4 landscape sheets: text at 9.5 pt, an idea's fact sheet
+//              at 8.5 pt in two columns, table heads in sentence case that wrap, each idea on a sheet of its own
 //              and the glance's chart beside its table, each with 9 mm in hand; the cover names the model and setting in a
 //              simulation too; Save as PDF and Ctrl+P offer prototype-ideator-<company>-<date>-<lang> as the
 //              PDF's name and give the page its title back
@@ -306,7 +306,7 @@ try {
 
   // ---- tables -----------------------------------------------------------------------------------------------
   // No table of the report cuts a heading or runs past its sheet: on screen at both sizes, and on paper (the
-  // print copy at A4's 178 mm between its margins, in a window A4's 210 mm wide, under the print styles).
+  // print copy at A4 landscape's 265 mm between its margins, in a window A4's 297 mm wide, under the print styles).
   if (want("tables")) {
     const res = [];
     const FIT = (print) => {
@@ -327,11 +327,11 @@ try {
         res.push([!m.out.length && m.tables >= 8 && !errors.length, `${where} at ${width} x ${height}: the ${m.tables} tables keep to their ${m.width} px sheets, every head whole${m.out.length || errors.length ? `: ${[...m.out, ...errors].slice(0, 4).join("; ")}` : ""}`]);
         await context.close();
       }
-      const { context, page, errors } = await openReport(id, lang, { width: 794, height: 1123 });
-      await page.evaluate(() => { window.Vici.report.prepare(document.getElementById("report-doc")); document.querySelector("body > [data-vc-print]").style.width = "178mm"; });
+      const { context, page, errors } = await openReport(id, lang, { width: 1123, height: 794 });
+      await page.evaluate(() => { window.Vici.report.prepare(document.getElementById("report-doc")); document.querySelector("body > [data-vc-print]").style.width = "265mm"; });
       await page.emulateMedia({ media: "print" });
       const m = await page.evaluate(FIT, true);
-      res.push([!m.out.length && m.tables >= 8 && !errors.length, `${where} on paper: the ${m.tables} tables keep to 178 mm, every head whole${m.out.length || errors.length ? `: ${[...m.out, ...errors].slice(0, 4).join("; ")}` : ""}`]);
+      res.push([!m.out.length && m.tables >= 8 && !errors.length, `${where} on paper: the ${m.tables} tables keep to 265 mm, every head whole${m.out.length || errors.length ? `: ${[...m.out, ...errors].slice(0, 4).join("; ")}` : ""}`]);
       await context.close();
     }
     report("tables", res);
@@ -350,14 +350,15 @@ try {
       const run = recordedRun(sc, lang);
       const where = `${id} ${lang}`;
       const w = T[lang];
-      const { context, page, errors } = await openReport(id, lang, { width: 794, height: 1123 });
+      const { context, page, errors } = await openReport(id, lang, { width: 1123, height: 794 });
       const rep = await reportOf(page);
-      await page.evaluate(() => { window.Vici.report.prepare(document.getElementById("report-doc")); document.querySelector("body > [data-vc-print]").style.width = "178mm"; });
+      await page.evaluate(() => { window.Vici.report.prepare(document.getElementById("report-doc")); document.querySelector("body > [data-vc-print]").style.width = "265mm"; });
       await page.emulateMedia({ media: "print" });
-      // A4 holds 261 mm between its margins. Each idea's sheet and the glance with its chart keep 9 mm in
-      // hand, so a browser that breaks a line or two otherwise (CI's Chromium did) still prints them whole.
-      const tall = await page.evaluate(() => [...document.querySelectorAll("body > [data-vc-print] :is(.rep-page--idea, .rep-page--glance)")].map((p) => ({ head: p.querySelector("h2, h3, h4, h5")?.textContent || "", mm: Math.round(p.getBoundingClientRect().height * 25.4 / 96) })).filter((p) => p.mm > 252));
-      res.push([!tall.length, `${where}: every idea's page and the glance keep 9 mm in hand on A4${tall.length ? `: ${tall.map((p) => `${p.head} ${p.mm} mm`).join("; ")}` : ""}`]);
+      // A4 landscape holds 178 mm between Vici's margins (14 mm above, 18 mm below). Each idea's sheet and the
+      // glance with its chart keep 9 mm in hand, so a browser that breaks a line or two otherwise (CI's
+      // Chromium did) still prints them whole.
+      const tall = await page.evaluate(() => [...document.querySelectorAll("body > [data-vc-print] :is(.rep-page--idea, .rep-page--glance)")].map((p) => ({ head: p.querySelector("h2, h3, h4, h5")?.textContent || "", mm: Math.round(p.getBoundingClientRect().height * 25.4 / 96) })).filter((p) => p.mm > 169));
+      res.push([!tall.length, `${where}: every idea's page and the glance keep 9 mm in hand on A4 landscape${tall.length ? `: ${tall.map((p) => `${p.head} ${p.mm} mm`).join("; ")}` : ""}`]);
       const type = await page.evaluate(() => {
         const box = document.querySelector("body > [data-vc-print]");
         const cs = (sel) => { const el = box.querySelector(sel); return el ? getComputedStyle(el) : null; };
@@ -366,7 +367,7 @@ try {
       });
       await page.emulateMedia({ media: null });
       await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-      res.push([pt(type.body) === 9.5 && pt(type.lead) === 9.5 && pt(type.idea) === 9, `${where}: on paper the text is 9.5 pt (${pt(type.body)} pt) and an idea's fact sheet 9 pt (${pt(type.idea)} pt)`]);
+      res.push([pt(type.body) === 9.5 && pt(type.lead) === 9.5 && pt(type.idea) === 8.5, `${where}: on paper the text is 9.5 pt (${pt(type.body)} pt) and an idea's fact sheet 8.5 pt (${pt(type.idea)} pt)`]);
       res.push([type.heads >= 20 && !type.upper && !type.nowrap, `${where}: all ${type.heads} table heads print in sentence case and may wrap${type.upper || type.nowrap ? ` (${type.upper} in capitals, ${type.nowrap} kept on one line)` : ""}`]);
       res.push([/Haiku 5\.5/.test(rep.meta[2] || "") && squash(rep.cover).includes(squash(w["rep.meta.model"])), `${where}: the cover names the model and setting a live run starts on ("${rep.meta[2]}")`]);
       // Each idea on a sheet of its own, the chart on the glance's sheet: read off the PDF Chromium prints.
@@ -378,7 +379,8 @@ try {
       // Each idea's first sheet after the glance: the next idea must start on the sheet after it.
       const sheets = names.map((n) => texts.findIndex((t, k) => k > glance && t.includes(n)));
       const own = glance >= 0 && sheets.every((k, i) => k === glance + 1 + i) && !!texts[glance + 1 + names.length]?.includes(squeeze(w["rep.scored.title"]));
-      res.push([own, `${where}: the glance's chart prints on the glance's sheet (${glance + 1}), and each of the ${names.length} ideas on a sheet of its own after it (sheets ${sheets.map((k) => k + 1).join(", ")} of ${texts.length}), then How they were scored`]);
+      if (!own && process.env.DEBUG_SHEETS) texts.forEach((t, k) => console.log(`  sheet ${k + 1}: ${t.slice(0, 140)}`));
+      res.push([own, `${where}: the glance's chart prints on the glance's sheet (${glance + 1}), and each of the ${names.length} ideas on a sheet of its own after it (sheets ${sheets.map((k) => k + 1).join(", ")} of ${texts.length}), then How they were scored${own ? "" : ` (the glance's title on sheets ${texts.map((t, k) => (t.includes(squeeze(w["rep.glance.title"])) ? k + 1 : 0)).filter(Boolean).join(", ")}, the chart's on ${texts.map((t, k) => (t.includes(squeeze(w["score.chart.title"])) ? k + 1 : 0)).filter(Boolean).join(", ")})`}`]);
       res.push([prepared.printed === 1 && !errors.length, `${where}: no page error${errors.length ? `: ${errors.slice(0, 2).join("; ")}` : ""}`]);
       await context.close();
     }
@@ -530,10 +532,11 @@ try {
         files: [...document.querySelectorAll(".report-downloads [data-action]")].map((b) => b.dataset.action),
         saveRun: !!document.querySelector('[data-action="save-run"]')
       }));
-      res.push([bar.cta === T.en["report.pdf"] && bar.inBar.join("|") === `${T.en["report.pdf"]}|${T.en["brief.open"]}` && bar.hint === T.en["report.pdfHint"], `the Your turn bar holds "${bar.cta}" and "${bar.inBar[1]}", with the hint "${bar.hint}"`]);
+      res.push([bar.cta === T.en["report.pdf"] && bar.inBar.join("|") === `${T.en["report.pdf"]}|${T.en["brief.open"]}|${T.en["p.back"]}` && bar.hint === T.en["report.pdfHint"], `the Your turn bar holds "${bar.cta}" and "${bar.inBar[1]}", with the hint "${bar.hint}"`]);
       res.push([bar.files.join() === "download-html,download-json" && !bar.saveRun, "the HTML file and the ideas file stand above the report; the simulation has no Save run"]);
       const { prepared } = await pressPrint(page, "#btn-cta");
-      const said = await page.textContent("#announce");
+      // The page writes a short form out where it first appears (js/shortforms.js), the announcement too.
+      const said = (await page.textContent("#announce")).replace(` (${T.en["sf.PDF"]})`, "");
       res.push([prepared.printed === 1 && prepared.copy && said === T.en["report.pdfHint"], `Save as PDF says "${said}" and prints the report alone`]);
       // Ctrl+P: the browser's own print prints the report alone too.
       const keys = await page.evaluate(() => {
@@ -603,7 +606,8 @@ try {
         await page.click(`#brief-copy-${key}`);
         await page.waitForTimeout(150);
         const got = await page.evaluate(() => navigator.clipboard.readText());
-        const said = await page.textContent("#announce");
+        // The page writes a short form out where it first appears (js/shortforms.js), the announcement too.
+      const said = (await page.textContent("#announce")).replace(` (${T.en["sf.PDF"]})`, "");
         res.push([got === b[key] && said.includes(T.en[`brief.block.${key}`]), `Copy puts the ${key === "instructions" ? "project instructions" : "first message"} on the clipboard, word for word, and says so`]);
       }
       const md = await download(page, "#brief-download");
@@ -626,7 +630,7 @@ try {
       const { context, page, fake, errors } = await open({ script: [...s1Live("en"), { answer: touching }, { answer: good }] });
       await liveRead(page, "en");
       await liveReport(page);
-      const before = await page.textContent("#kpi-cost .kpi-value");
+      const before = await page.evaluate(() => (() => { const v = document.querySelector("#kpi-cost .vc-stat__value").cloneNode(true); v.querySelector(".kpi-was")?.remove(); return v.textContent.trim(); })());
       await page.click("#btn-brief");
       await page.waitForSelector("#brief-drawer[open]");
       const offer = await page.evaluate(() => ({ write: !!document.getElementById("brief-write"), ai: document.querySelector("#brief-footer .vc-tag")?.textContent || "", lead: document.querySelector(".brief-live-lead")?.textContent || "", blocks: !!document.getElementById("brief-text-message") }));
@@ -638,7 +642,7 @@ try {
       const note = reqs[1]?.req.messages.at(-1)?.content?.[0]?.text || "";
       res.push([reqs.length === 2 && /repeats a link the template holds/.test(note) && reqs[0].req.output_config.format.schema.properties.golden_cases && !fake.violations.length, "the Brief writer's answer that repeats a template link goes back once, its problem listed"]);
       res.push([b.source.includes(T.en["brief.source.live"]) && !missing(b.instructions + b.message).length && b.message.includes(good.golden_cases[1].expect), "the repaired part fills the blocks, with every link and skill of the template"]);
-      const after = await page.textContent("#kpi-cost .kpi-value");
+      const after = await page.evaluate(() => (() => { const v = document.querySelector("#kpi-cost .vc-stat__value").cloneNode(true); v.querySelector(".kpi-was")?.remove(); return v.textContent.trim(); })());
       res.push([after !== before && !errors.length, `the brief's request counts against the run: the session cost goes from ${before} to ${after}`]);
       await context.close();
     }

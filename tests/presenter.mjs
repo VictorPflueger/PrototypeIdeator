@@ -10,11 +10,13 @@
 //              the engine gives;
 //   weights    (G9, AC-20) a weight moved with the keyboard re-ranks at once, with no request, and the table,
 //              the chart and the stability sentence follow the engine;
-//   play       (G10) Play walks the steps and stops where the person acts, Space plays and pauses, the arrow
-//              keys and PageUp and PageDown move, ?scenario=s1&step=4 opens the run at Score, paused, and
-//              every step has one primary action, in its Your turn bar;
-//   ideas      (G11) one honeycomb cell per idea, each reached with the keyboard, and a cell opens the idea's
-//              page with all its sections and the seven ratings with reasons; Escape returns to the cell;
+//   steps      (G10) nothing moves on by itself: no Play, no pause, no timer; the arrow keys and PageUp and
+//              PageDown move, Space does not, ?scenario=s1&step=4 opens the run at Score, and every step has
+//              one primary action, in its decision bar;
+//   idle       (G10) the idle gate: on every step of S1, 30 seconds without a press change nothing on the
+//              screen, once by the clock on the wall and on every step with the page's own clock run on;
+//   ideas      (G11) one card per idea, each reached with the keyboard, and a card opens the idea's page
+//              with all its sections and the seven ratings with reasons; Escape returns to the card;
 //   guide      (G12, AC-04) the guide opens once per tab, ?guide=0 and ?guide=present work, How it works shows
 //              each key figure's value of the scenario's run, and the last chapter is a timed script of three
 //              to seven steps with those figures.
@@ -22,8 +24,8 @@
 //              back the company with every choice, in both languages and from the Report step too; a switch
 //              before any choice says nothing.
 // Prints PRESENTER SCENARIOS OK, PRESENTER FIGURES OK, PRESENTER CHOICES OK, PRESENTER WEIGHTS OK,
-// PRESENTER PLAY OK, PRESENTER IDEAS OK, PRESENTER GUIDE OK and PRESENTER SWITCH OK.
-// Usage: node tests/presenter.mjs [scenarios|figures|choices|weights|play|ideas|guide|switch]
+// PRESENTER STEPS OK, PRESENTER IDLE OK, PRESENTER IDEAS OK, PRESENTER GUIDE OK and PRESENTER SWITCH OK.
+// Usage: node tests/presenter.mjs [scenarios|figures|choices|weights|steps|idle|ideas|guide|switch]
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { APP_ROOT, launchBrowser, serveStatic, NETWORK_NOISE, viciDir, REQUIRE_VICI } from "./lib/harness.mjs";
@@ -74,22 +76,22 @@ function report(name, results, token) {
 
 const current = (page) => page.evaluate(() => [...document.querySelectorAll("#steps .vc-step")].findIndex((li) => li.classList.contains("vc-step--current")));
 const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.textContent.trim() ?? null, sel);
-const pausePlay = async (page) => { if (await page.$('#btn-play[data-state="pause"]')) { await page.click("#btn-play"); await page.waitForTimeout(150); } };
 const tiles = (page) => page.evaluate(() => Object.fromEntries(["stake", "covered", "top", "cost"].map((k) => {
   const el = document.getElementById(`kpi-${k}`);
   const was = el.querySelector(".kpi-was");
-  return [k, { value: el.querySelector(".kpi-value").textContent, note: el.querySelector(".kpi-note").textContent, was: was.hidden ? "" : was.textContent, state: el.dataset.state }];
+  const value = el.querySelector(".vc-stat__value").cloneNode(true);
+  value.querySelector(".kpi-was")?.remove();
+  return [k, { value: value.textContent.trim(), note: el.querySelector(".kpi-note").textContent, was: was.hidden ? "" : was.textContent, state: el.dataset.state }];
 })));
 
 /** Plays a scenario through the page's own buttons, from Start to Report, calling visit at each step. */
 async function walk(page, visit) {
   await visit(0);
-  await page.click("#btn-cta");                 // Start: the Reader reads, Play goes on
+  await page.click("#btn-cta");                 // Start: the Reader reads
   await page.waitForTimeout(300);
-  await pausePlay(page);
   for (let step = 1; step <= 5; step++) {
     await visit(step);
-    if (step < 5) { await page.click("#btn-cta"); await page.waitForTimeout(300); await pausePlay(page); }
+    if (step < 5) { await page.click("#btn-cta"); await page.waitForTimeout(300); }
   }
 }
 
@@ -106,7 +108,7 @@ try {
       let chips = [];
       await walk(page, async (step) => {
         if (step === 0) {
-          stale = await page.$(".fiction-line .stale-link");
+          stale = await page.$(".fiction-line .stale-note");
           chips = await page.evaluate(() => [...document.querySelectorAll(".doc-chip")].map((li) => ({ id: li.dataset.doc, tags: [...li.querySelectorAll(".vc-tag")].map((t) => t.textContent) })));
         }
         const at = await current(page);
@@ -127,9 +129,10 @@ try {
       // The same scenario 100 days on: the Start step offers "Check for updates".
       if (lang === "en") {
         const late = await open(`?guide=0&lang=en&scenario=${sc.id}`, { clock: "2027-03-15T10:00:00Z" });
-        const link = await late.page.$(".stale-link");
-        const href = link ? await link.getAttribute("href") : "";
-        res.push([stale === null && !!link && /DATA_SOURCES\.md$/.test(href), `${sc.id}: no "Check for updates" while fresh, and the link to DATA_SOURCES.md once older than 90 days`]);
+        const note = await late.page.$(".fiction-line .stale-note");
+        const said = note ? (await note.textContent()).trim() : "";
+        const repoLink = await late.page.$('a[href*="github.com/VictorPflueger/PrototypeIdeator"]');
+        res.push([stale === null && said === EN["fiction.update"] && !repoLink, `${sc.id}: nothing while fresh, and "${EN["fiction.update"]}" once older than 90 days, with no link to the tool's own repository`]);
         await late.context.close();
       }
     }
@@ -159,7 +162,6 @@ try {
       // A decision: park the first kept issue that states an amount.
       await page.click("#btn-cta");
       await page.waitForTimeout(300);
-      await pausePlay(page);
       const before = (await tiles(page)).stake.value;
       const victim = preview.issues.find((i) => i.status === "kept" && typeof i.eur_year_expected === "number");
       await page.click(`tr[data-issue="${victim.id}"] [data-action="decide-park"]`);
@@ -184,7 +186,6 @@ try {
       const preview = recordedRun(sc, lang);
       await page.click("#btn-cta");
       await page.waitForTimeout(300);
-      await pausePlay(page);
       // 1. undo the first recorded merge; 2. park the first kept issue an idea names.
       let decisions = sc.choices.issues || [];
       const merged = decisions.find((x) => x.action === "merge");
@@ -207,10 +208,8 @@ try {
       // 4. ideas, then one weight up two steps with the keyboard.
       await page.click("#btn-cta");
       await page.waitForTimeout(250);
-      await pausePlay(page);
       await page.click("#btn-cta");
       await page.waitForTimeout(250);
-      await pausePlay(page);
       await page.click("#btn-weights");
       await page.focus("#w-value");
       await page.keyboard.press("ArrowRight");
@@ -231,14 +230,12 @@ try {
       // 5. another shortlist: the fifth idea first, then write the report.
       await page.click("#btn-cta");
       await page.waitForTimeout(250);
-      await pausePlay(page);
       const fifth = run.ranked[4].id;
       await page.click(`tr[data-idea="${fifth}"] [data-action="place"][data-place="1"]`);
       await page.waitForTimeout(250);
       const picks = placeIdea(run.shortlist.picks.map((p) => p.idea), fifth, 1);
       await page.click("#btn-cta");
       await page.waitForTimeout(300);
-      await pausePlay(page);
       run = buildRun(sc, lang, { decisions, weights, picks, decided: true });
       const expect = tileModel({ mode: "simulation", run, preview, reached: 5, lang });
       const got = await tiles(page);
@@ -272,7 +269,6 @@ try {
       // Choices: park the first kept issue an idea names, then move one weight two steps.
       await page.click("#btn-cta");
       await page.waitForTimeout(300);
-      await pausePlay(page);
       const preview = recordedRun(s1, lang);
       const named = new Set(preview.ideas.flatMap((i) => i.issues));
       const park = preview.issues.find((i) => i.status === "kept" && named.has(i.id));
@@ -282,10 +278,8 @@ try {
       const decisions = decide(s1.choices.issues || [], park.id, "park", { reason });
       await page.click("#btn-cta");
       await page.waitForTimeout(250);
-      await pausePlay(page);
       await page.click("#btn-cta");
       await page.waitForTimeout(250);
-      await pausePlay(page);
       await page.click("#btn-weights");
       await page.focus("#w-value");
       await page.keyboard.press("ArrowRight");
@@ -337,10 +331,8 @@ try {
       await page.waitForTimeout(250);
       await page.click("#btn-cta");
       await page.waitForTimeout(250);
-      await pausePlay(page);
       await page.click("#btn-cta");
       await page.waitForTimeout(300);
-      await pausePlay(page);
       const atReport = await page.evaluate(() => !!document.querySelector('.step[data-step="report"]'));
       await page.click("#steps .vc-step:first-child .vc-step__button");
       await page.waitForTimeout(250);
@@ -391,30 +383,32 @@ try {
     report("weights", res, "PRESENTER WEIGHTS OK");
   }
 
-  // ---- play -----------------------------------------------------------------------------------------------
-  if (want("play")) {
+  // ---- steps ----------------------------------------------------------------------------------------------
+  if (want("steps")) {
     const res = [];
-    const d = EN;
-    // One primary action per step, in its Your turn bar.
+    // One primary action per step, in its decision bar.
     const one = [];
     for (let step = 1; step <= 6; step++) {
       const { context, page } = await open(`?guide=0&lang=en&scenario=s1&step=${step}`);
       const n = await page.evaluate(() => {
-        const primary = [...document.querySelectorAll("#stage .vc-button")].filter((b) => !/vc-button--(secondary|ghost|outline)/.test(b.className) && b.offsetParent);
-        return { primary: primary.length, inBar: primary.every((b) => b.closest("#turn")), cta: document.querySelectorAll("#turn #btn-cta").length };
+        const primary = [...document.querySelectorAll("#stage .vc-button, #turn-slot .vc-button")].filter((b) => !/vc-button--(secondary|ghost|outline)/.test(b.className) && b.offsetParent);
+        return { primary: primary.length, inBar: primary.every((b) => b.closest("#turn")), cta: document.querySelectorAll("#turn #btn-cta").length, bar: !!document.querySelector("#turn-slot > #turn.vc-turn") };
       });
-      one.push({ step, ok: n.primary === 1 && n.inBar && n.cta === 1, n });
+      one.push({ step, ok: n.primary === 1 && n.inBar && n.cta === 1 && n.bar, n });
       await context.close();
     }
-    res.push([one.every((x) => x.ok), `every step has one primary action, in its Your turn bar${one.every((x) => x.ok) ? "" : `: ${JSON.stringify(one.filter((x) => !x.ok))}`}`]);
-    // A deep link opens Score, paused.
+    res.push([one.every((x) => x.ok), `every step has one primary action, in its decision bar${one.every((x) => x.ok) ? "" : `: ${JSON.stringify(one.filter((x) => !x.ok))}`}`]);
     {
       const { context, page } = await open("?guide=0&lang=en&scenario=s1&step=4");
       const at = await current(page);
-      const state = await page.getAttribute("#btn-play", "data-state");
       const done = await page.evaluate(() => [...document.querySelectorAll("#steps .vc-step--done")].length);
-      res.push([at === 3 && state !== "pause" && done === 3, `?scenario=s1&step=4 opens Score, paused, with the three steps before it done (step ${at + 1}, Play ${state}, ${done} done)`]);
-      // The keyboard: the arrow keys and PageUp and PageDown move; Space plays and pauses.
+      const play = await page.evaluate(() => ({
+        button: !!document.querySelector("#btn-play, [data-action='play'], .vc-icon--play, .vc-icon--pause"),
+        words: /\b(Play|Pause|Abspielen|Anhalten)\b/.test(document.querySelector(".vc-header")?.textContent + document.getElementById("turn-slot")?.textContent)
+      }));
+      res.push([at === 3 && done === 3, `?scenario=s1&step=4 opens Score with the three steps before it done (step ${at + 1}, ${done} done)`]);
+      res.push([!play.button && !play.words, `no Play or Pause anywhere in the band or the decision bar${play.button || play.words ? `: ${JSON.stringify(play)}` : ""}`]);
+      // The keyboard: the arrow keys and PageUp and PageDown move; Space does nothing.
       await page.focus("#step-title");
       await page.keyboard.press("ArrowLeft");
       const a = await current(page);
@@ -427,30 +421,74 @@ try {
       res.push([a === 2 && b === 3 && c === 2 && e === 3, `ArrowLeft, ArrowRight, PageUp and PageDown move a step back and on (${[a, b, c, e].map((x) => x + 1).join(", ")})`]);
       await page.focus("#step-title");
       await page.keyboard.press(" ");
-      const on = await page.getAttribute("#btn-play", "data-state");
-      await page.keyboard.press(" ");
-      const off = await page.getAttribute("#btn-play", "data-state");
-      res.push([on === "pause" && off === "play", `Space plays and pauses (${on}, then ${off})`]);
+      await page.waitForTimeout(400);
+      const f = await current(page);
+      res.push([f === 3, `Space moves nothing (still at step ${f + 1})`]);
       await context.close();
     }
-    // Play walks by itself and stops where the person acts.
+    // Control: the step counter reads a move, so the checks above can fail.
     {
-      const { context, page } = await open("?guide=0&lang=en&scenario=s1&step=3");
-      await page.focus("#step-title");
-      await page.keyboard.press(" ");
-      await page.waitForFunction(() => document.querySelectorAll("#steps .vc-step")[3].classList.contains("vc-step--current"), null, { timeout: 16000 }).catch(() => {});
-      const moved = await current(page);
-      res.push([moved === 3, `from Ideate, Play moves on to Score by itself within 16 s (now at step ${moved + 1})`]);
+      const { context, page } = await open("?guide=0&lang=en&scenario=s1&step=2");
+      const before = await current(page);
+      await page.click("#btn-cta");
+      await page.waitForTimeout(300);
+      const after = await current(page);
+      res.push([before === 1 && after === 2, `control: a press on the primary action moves Read on to Ideate (${before + 1} to ${after + 1})`]);
       await context.close();
-      const s = await open("?guide=0&lang=en&scenario=s1");
-      await s.page.click("#btn-cta");
-      await s.page.waitForTimeout(16000);
-      const at = await current(s.page);
-      const foot = await text(s.page, "#foot-note");
-      res.push([at === 1 && foot === d["p.yourMove"], `Play waits at Read, where the person decides, and says so beside the action ("${foot}")`]);
-      await s.context.close();
     }
-    report("play", res, "PRESENTER PLAY OK");
+    report("steps", res, "PRESENTER STEPS OK");
+  }
+
+  // ---- idle -----------------------------------------------------------------------------------------------
+  if (want("idle")) {
+    const res = [];
+    // What a person sees: the step, the claim, the key figures, the exhibits, the decision bar and the band.
+    const screen = (page) => page.evaluate(() => JSON.stringify({
+      step: [...document.querySelectorAll("#steps .vc-step")].findIndex((li) => li.classList.contains("vc-step--current")),
+      claim: document.getElementById("claim")?.textContent,
+      figures: document.querySelector(".kpis")?.textContent,
+      stage: document.getElementById("stage")?.innerHTML,
+      turn: document.getElementById("turn-slot")?.innerHTML,
+      band: document.querySelector(".vc-header")?.textContent,
+      dialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.id)
+    }));
+    // The page's own clock run on by 30 seconds on every step: every timer it set would have fired.
+    const still = [];
+    for (let step = 1; step <= 6; step++) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+      await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("blockedbyclient"));
+      const page = await context.newPage();
+      await page.clock.install();
+      await page.goto(`${server.base}?guide=0&lang=en&scenario=s1&step=${step}`);
+      await page.waitForSelector('html[data-boot="ready"]', { timeout: 20000 });
+      await page.clock.runFor(2000);
+      const before = await screen(page);
+      await page.clock.runFor(30000);
+      const after = await screen(page);
+      still.push({ step, same: before === after });
+      await context.close();
+    }
+    res.push([still.every((x) => x.same), `on all six steps of S1, 30 seconds on the page's clock change nothing${still.every((x) => x.same) ? "" : `: step ${still.filter((x) => !x.same).map((x) => x.step).join(", ")} moved`}`]);
+    // And by the clock on the wall, where Play used to start: Start just after Start was pressed, and Read.
+    for (const [query, press, what] of [["?guide=0&lang=en&scenario=s1", true, "Read, right after Start"], ["?guide=0&lang=de&scenario=s2&step=3", false, "Ideate, in German"]]) {
+      const { context, page } = await open(query);
+      if (press) { await page.click("#btn-cta"); await page.waitForTimeout(500); }
+      const before = await screen(page);
+      await page.waitForTimeout(30000);
+      const after = await screen(page);
+      res.push([before === after, `${what}: 30 seconds on the wall clock without a press change nothing on the screen`]);
+      await context.close();
+    }
+    // Control: the same snapshot sees a change, so the gate can fail.
+    {
+      const { context, page } = await open("?guide=0&lang=en&scenario=s1&step=2");
+      const before = await screen(page);
+      await page.click("#btn-cta");
+      await page.waitForTimeout(300);
+      res.push([before !== (await screen(page)), "control: the snapshot sees a press that moves the step"]);
+      await context.close();
+    }
+    report("idle", res, "PRESENTER IDLE OK");
   }
 
   // ---- ideas ----------------------------------------------------------------------------------------------
@@ -460,17 +498,17 @@ try {
       const lang = sc.id === "s3" ? "de" : "en";
       const d = DICT[lang];
       const { context, page, errors } = await open(`?guide=0&lang=${lang}&scenario=${sc.id}&step=3`);
-      const cells = await page.evaluate(() => [...document.querySelectorAll(".comb-tile")].map((b) => ({ tag: b.tagName, idea: b.dataset.idea })));
-      res.push([cells.length === sc.count && cells.every((c) => c.tag === "BUTTON"), `${sc.id}: ${cells.length} cells for ${sc.count} ideas, each a button`]);
+      const cells = await page.evaluate(() => [...document.querySelectorAll(".idea-card")].map((b) => ({ tag: b.tagName, idea: b.dataset.idea })));
+      res.push([cells.length === sc.count && cells.every((c) => c.tag === "BUTTON"), `${sc.id}: ${cells.length} cards for ${sc.count} ideas, each a button`]);
       await page.focus("#step-title");
       const reached = new Set();
       for (let k = 0; k < 60 && reached.size < cells.length; k++) {
         await page.keyboard.press("Tab");
-        const id = await page.evaluate(() => document.activeElement?.classList.contains("comb-tile") ? document.activeElement.dataset.idea : null);
+        const id = await page.evaluate(() => document.activeElement?.classList.contains("idea-card") ? document.activeElement.dataset.idea : null);
         if (id) reached.add(id);
       }
-      res.push([reached.size === cells.length, `${sc.id}: the Tab key reaches all ${cells.length} cells`]);
-      await page.focus(`.comb-tile[data-idea="${cells[0].idea}"]`);
+      res.push([reached.size === cells.length, `${sc.id}: the Tab key reaches all ${cells.length} cards`]);
+      await page.focus(`.idea-card[data-idea="${cells[0].idea}"]`);
       await page.keyboard.press("Enter");
       await page.waitForTimeout(300);
       const drawer = await page.evaluate(() => {
@@ -485,13 +523,13 @@ try {
         };
       });
       const heads = ["drawer.answers", "drawer.room", "drawer.figures", "drawer.how", "drawer.data", "drawer.risks", "drawer.ratings"].map((k) => d[k]);
-      res.push([drawer.open && !!drawer.title && !!drawer.what && heads.every((x) => drawer.heads.includes(x)), `${sc.id}: a cell opens the idea's page, "${drawer.title}", with ${heads.join(", ")}${heads.every((x) => drawer.heads.includes(x)) ? "" : ` (found ${drawer.heads.join(", ")})`}`]);
+      res.push([drawer.open && !!drawer.title && !!drawer.what && heads.every((x) => drawer.heads.includes(x)), `${sc.id}: a card opens the idea's page, "${drawer.title}", with ${heads.join(", ")}${heads.every((x) => drawer.heads.includes(x)) ? "" : ` (found ${drawer.heads.join(", ")})`}`]);
       res.push([drawer.ratings.length === 7 && drawer.ratings.every((x) => x.length > 10), `${sc.id}: seven ratings, each with its reason`]);
-      res.push([drawer.tag.includes(d["drawer.tag"]), `${sc.id}: the page wears the lilac "${d["drawer.tag"]}" tag`]);
+      res.push([drawer.tag.includes(d["drawer.tag"]), `${sc.id}: the page wears Vici's AI tag, "${d["drawer.tag"]}"`]);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(250);
       const back = await page.evaluate(() => ({ open: document.getElementById("idea-drawer").open, focus: document.activeElement?.dataset?.idea || null }));
-      res.push([!back.open && back.focus === cells[0].idea, `${sc.id}: Escape closes the page and the focus returns to its cell`]);
+      res.push([!back.open && back.focus === cells[0].idea, `${sc.id}: Escape closes the page and the focus returns to its card`]);
       res.push([!errors.length, `${sc.id}: no page error`]);
       await context.close();
     }

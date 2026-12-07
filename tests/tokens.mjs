@@ -36,12 +36,14 @@ const SHELL_PAIRS = [
   ["Subtle text on the page", "text-subtle", "bg", "text"],
   ["Subtle text on quiet fills", "text-subtle", "bg-subtle", "text"],
   ["Merlot text (your turn, your decisions) on panels", "accent-text", "surface", "text"],
-  ["Merlot text on its soft tint", "accent-text", "accent-soft", "text"],
+  ["Merlot text on the highlighter", "accent-text", "highlight", "text"],
+  ["Body text on the highlighter (the claim's figure, the point's row)", "text", "highlight", "text"],
   ["Primary button and Approve", "on-accent", "accent", "text"],
   ["Primary button, hovered", "on-accent", "accent-hover", "text"],
   ["Primary button, pressed", "on-accent", "accent-pressed", "text"],
-  ["Secondary button and a pressed toggle", "on-accent-soft", "accent-soft", "text"],
-  ["Secondary button, hovered", "on-accent-soft", "accent-soft-hover", "text"],
+  ["Secondary button: its words and its outline", "text", "surface", "text"],
+  ["Secondary button, hovered", "text", "surface-hover", "text"],
+  ["Secondary button, pressed", "text", "surface-pressed", "text"],
   ["Links", "text-link", "surface", "text"],
   ["Tooltips", "text-inverse", "surface-inverse", "text"],
   ["Danger text on its tint (alerts, tags, KPI tiles)", "danger-text", "danger-bg", "text"],
@@ -52,15 +54,15 @@ const SHELL_PAIRS = [
   ["Success text on panels", "success-text", "surface", "text"],
   ["Info (checking) text on its tint", "info-text", "info-bg", "text"],
   ["Info text on panels", "info-text", "surface", "text"],
-  ["AI text (lilac) on its tint: AI tags, hypotheses, revisions", "feature-text", "feature-bg", "text"],
-  ["AI text on panels", "feature-text", "surface", "text"],
+  ["AI text on its tint: AI tags and the AI notice", "info-text", "info-bg", "text"],
+  ["AI text on panels", "info-text", "surface", "text"],
   ["Plain tags", "neutral-text", "neutral-bg", "text"],
   ["Count badges", "on-accent", "accent", "text"],
   ["Focus ring on panels", "focus", "surface", "mark"],
   ["Focus ring on the page and the control bar", "focus", "bg", "mark"],
   ["Focus ring on quiet fills", "focus", "bg-subtle", "mark"],
   ["Focus ring on the canvas", "focus", "bg-sunken", "mark"],
-  ["Focus ring on a soft merlot fill", "focus", "accent-soft", "mark"],
+  ["Focus ring on the highlighter", "focus", "highlight", "mark"],
   ["Inputs and outlined buttons: their border", "border-strong", "surface", "mark"],
   ["Outlined buttons on the page and the control bar", "border-strong", "bg", "mark"],
   ["A primary button's fill on panels", "accent", "surface", "mark"],
@@ -69,13 +71,18 @@ const SHELL_PAIRS = [
   ["Warning: icons and outlines", "warning-text", "surface", "mark"],
   ["Success: icons, ticks and outlines", "success-solid", "surface", "mark"],
   ["Info: icons and the checking pulse", "info-solid", "surface", "mark"],
-  ["AI: the sparkle and its outlines", "feature-solid", "surface", "mark"],
+  ["AI: the sparkle and the callout's rule", "info-solid", "surface", "mark"],
+  ["The exhibit's point: its bar or mark on panels", "data-point", "surface", "mark"],
+  ["The exhibit's point in words", "point", "surface", "text"],
+  ["The rest of an exhibit's marks on panels", "data-rest", "surface", "mark"],
+  ["Band: its words", "on-band", "band", "text"],
+  ["Band: muted words", "on-band-muted", "band", "text"],
   ["Ink marks: the rail's done steps, neutral icons", "neutral-solid", "surface", "mark"],
   ["The simulation's tape: one stripe against the other", "text", "surface", "mark"],
   ["The simulation's word on the tape's wash", "text", "bg-subtle", "text"]
 ];
 
-// The shared meanings that must stay apart (DESIGN.md §3): the states, the states against the
+// The shared meanings that must stay apart (DESIGN.md, Colour): the states, the states against the
 // network at rest and against checking, the comparison bars, and merlot against danger.
 const SHELL_SEPARATIONS = [
   ["Affected (danger) vs at risk (warning)", "danger-solid", "warning-text"],
@@ -90,7 +97,8 @@ const SHELL_SEPARATIONS = [
   ["Comparison bars: the response cost vs doing nothing (danger)", "info-solid", "danger-solid"],
   ["Merlot text (your decision) vs danger", "accent-text", "danger-solid"],
   ["Merlot fill (primary button, LIVE) vs danger", "accent", "danger-solid"],
-  ["The soft merlot tint vs danger's tint", "accent-soft", "danger-bg"],
+  ["The highlighter vs danger's tint", "highlight", "danger-bg"],
+  ["The exhibit's point vs the rest", "data-point", "data-rest"],
   ["A selected item's tint vs danger's tint", "surface-selected", "danger-bg"]
 ];
 const MIN_SEPARATION = 0.1;

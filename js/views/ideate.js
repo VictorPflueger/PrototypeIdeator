@@ -1,4 +1,4 @@
-// Step 3, Ideate: the honeycomb of ideas, one hexagon per idea, and the idea's own page in a drawer
+// Step 3, Ideate: the ideas as a grid of cards, one per idea, the top-scoring one marked, and the idea's own page in a drawer
 // (brief §6.3): what it does, the issue it answers, what the room sees, its key figures today and in the
 // demo, how the agent works in five steps and the person's decision, the data, the risks, the build effort,
 // what one live run would cost, the seven ratings with their reasons and why to build it. The Ideator
@@ -9,10 +9,10 @@ import { t, tn } from "../i18n/index.js";
 import { fmtScore, fmtEur, fmtInt } from "../format.js";
 import { renderFacts } from "../facts.js";
 import { CRITERIA } from "../engine.js";
-import { honeycomb } from "../charts.js";
+import { ideaGrid } from "../charts.js";
 import { heading, agentLine, turnBar, storyPanel, evidencePanel, namesOf, uncheckedNote } from "./common.js";
 
-/** Five hexagon cells, filled up to a rating of 1 to 5 (Vici's rating cells), with the number in words. */
+/** Five square cells, filled up to a rating of 1 to 5 (Vici's rating cells), with the number in words. */
 export function ratingCells(score, lang) {
   return h("span", { class: "vc-rating rating-cells", role: "img", "aria-label": t("drawer.rating", { n: score }, lang) },
     [1, 2, 3, 4, 5].map((k) => h("span", { class: ["vc-rating__cell", k <= score ? "vc-rating__cell--on" : ""], "aria-hidden": "true" })));
@@ -69,13 +69,13 @@ export function renderIdeate(ctx) {
   const cov = run.figures.covered;
   const title = cov.covered === n && cov.of === n ? tn("ideate.title.each", n) : tn("ideate.title", n, { covered: cov.covered, of: cov.of });
   return h("div", { class: "step", dataset: { step: "ideate" } },
-    storyPanel(
+    storyPanel({ relation: "ideate" },
       ...heading(title, t("ideate.lead")),
       agentLine(ctx.agentExtra ? `${tn("ideate.agent", n)} ${ctx.agentExtra}` : tn("ideate.agent", n)),
       ctx.unchecked ? uncheckedNote() : null,
       h("p", { class: "step-note" }, t("ideate.hint")),
       turnBar({ kind: "next", text: t("ideate.turn"), action: { label: t("ideate.next"), icon: "arrow-right", onClick: ctx.onNext } })),
-    evidencePanel(t("ideate.panel"),
-      honeycomb(run.ideas, { picks: ctx.picks || [], onOpen: ctx.onOpen }),
+    evidencePanel({ title: t("ideate.panel"), source: t("ideate.source") },
+      ideaGrid(run.ideas, { picks: ctx.picks || [], point: (ctx.picks || [])[0] || run.ranked[0]?.id, onOpen: ctx.onOpen }),
       h("p", { class: "step-note comb-note" }, t("ideate.note"))));
 }

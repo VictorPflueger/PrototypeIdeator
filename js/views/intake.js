@@ -58,7 +58,7 @@ export function renderIntake(ctx) {
     },
     h("input", { class: "vc-dropzone__input", id: "intake-files", type: "file", multiple: true, accept: ACCEPT }),
     h("label", { class: "vc-dropzone__target", for: "intake-files" },
-      h("span", { class: "vc-cell vc-cell--lg vc-cell--lilac", "aria-hidden": "true" }, h("span", { class: "vc-icon vc-icon--upload" })),
+      h("span", { class: "vc-icon vc-icon--upload vc-icon--lg", "aria-hidden": "true" }),
       h("span", { class: "vc-dropzone__title" }, t("intake.drop"), " ", h("span", { class: "vc-dropzone__browse" }, t("intake.choose"))),
       h("span", { class: "vc-dropzone__hint" }, t("intake.hint", { files: LIMITS.files }))),
     notice,
@@ -96,14 +96,17 @@ export function renderIntake(ctx) {
     bar = turnBar({ kind: "turn", text: t("intake.turn"), action: { label: t(free ? "intake.read" : "intake.agents"), icon: free ? "layers" : "sparkle", disabled: !!reason, reason, onClick: ctx.onStart } });
   }
 
-  // At 1280 x 720 the drop zone and its files take the story's height and the list scrolls inside it, so
-  // the Your turn bar never covers a file; the run's settings sit on the right.
+  // The drop zone and its files are the exhibit, on the left; the run's settings and the challengers stand
+  // beside them. The list scrolls inside the body, and the decision bar stays under both.
+  const ready = files.filter((f) => !f.refusal).length;
   return h("div", { class: "step", dataset: { step: "start", mode: "live" } },
-    storyPanel(
-      ...heading(t("intake.title")),
+    storyPanel({ relation: true },
+      ...heading(t("intake.title", { n: ready, max: LIMITS.files }), t("intake.lead")),
       ctx.undo ? h("div", { class: "switch-undo", role: "status" }, h("p", { class: "switch-undo__text" }, ctx.undo.text), h("button", { type: "button", class: "vc-button vc-button--secondary vc-button--sm", dataset: { action: "undo-new" }, on: { click: ctx.undo.onUndo } }, t("start.undo"))) : null,
-      zone,
-      problems.length && !locked ? h("div", { class: "vc-alert vc-alert--danger intake-problems", role: "alert" }, h("span", { class: "vc-icon vc-icon--error", "aria-hidden": "true" }), h("ul", {}, problems.map((p) => h("li", {}, p)))) : null,
+      h("h2", { class: "story-h" }, t("intake.run")),
+      count, optional, challengersBlock(),
       bar),
-    evidencePanel(t("intake.run"), count, optional, challengersBlock()));
+    evidencePanel({ title: t("intake.files"), source: t("intake.source") },
+      zone,
+      problems.length && !locked ? h("div", { class: "vc-alert vc-alert--danger intake-problems", role: "alert" }, h("span", { class: "vc-icon vc-icon--error", "aria-hidden": "true" }), h("ul", {}, problems.map((p) => h("li", {}, p)))) : null));
 }

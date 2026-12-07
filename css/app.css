@@ -1,177 +1,114 @@
-/* Prototype Ideator: the page around Vici (vici/dist/vici.min.css, loaded first). Vici sits in cascade
- * layers, so these unlayered rules refine it without !important, with Vici's semantic tokens and type
- * scale, which switch with the theme. What each colour means (DESIGN.md):
- *   merlot (--vc-accent)    you: the current step, your turn, the one primary action, your decisions
- *   lilac (--vc-feature-*)  the AI: what an agent wrote, suggested or estimated, and the AI notice
- *   success, warning        a figure your decision moved; a figure at risk; each with a word as well
- *   ink and neutrals        everything else; SIMULATION is neutral
- * Adapted from the Data Quality Agent 2.2.0 and the Sovereignty Assessment 2.0.0 (frame, step bar,
- * stage, Your turn bar and boot screen); nothing is round, since Vici's hexagons replace circles.
+/* Prototype Ideator: the page around Vici 2.0 (vici/dist/vici.min.css, loaded first). Vici sits in cascade
+ * layers, so these unlayered rules refine it without !important, with Vici's roles and type scale, which
+ * switch with the theme. The screen is Vici's (vc-screen): the band, the claim with the key figures, the
+ * exhibits that scroll, the decision bar and the foot with the byline. What each colour means (DESIGN.md):
+ *   ink (--vc-text) and greys   everything, square corners and hairline rules
+ *   the point (--vc-data-point) the one point of an exhibit; the rest stays grey (--vc-data-rest)
+ *   the highlighter             a figure a decision moved (Vici.figure()), the claim's figure
+ *   info and the sparkle        what an agent wrote, suggested or estimated (vc-callout--ai, the AI tag)
+ *   warning, danger             a stand-in, a refusal, a stopped run; each with a word as well
  */
 
 :root {
-  --hit: 44px;
-  --gutter: clamp(14px, 1.3vw, 26px);
-  --fs-kpi: var(--vc-font-size-2xl);
+  --hit: 40px;
 }
 
-/* Never below Vici's sizes (16 px at 1280 px wide), a little larger on a 1920 projector, and it follows
-   the reader's own text-size setting. */
-html { font-size: clamp(100%, 0.48vw + 50%, 112.5%); }
-::selection { background: var(--vc-accent-soft); color: var(--vc-on-accent-soft); }
-:is(input, textarea) { caret-color: var(--vc-accent); }
-
-/* The page: header, the strip under it, the step bar and the stage fill the window; only the stage's
-   panels scroll. */
-.app-shell {
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  background: var(--vc-bg);
-  color: var(--vc-text);
-}
-.app-shell * { scrollbar-width: thin; scrollbar-color: var(--vc-border) transparent; }
-.vc-skip-link { position: fixed; z-index: 4000; }
 .kpi-value, .vc-num { font-variant-numeric: tabular-nums; }
+.vc-skip-link { position: fixed; z-index: 4000; }
 
-/* ---- header ------------------------------------------------------------------------------------------ */
-.app-header {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: center;
-  gap: 10px 16px;
-  padding: 8px var(--gutter);
-  background: var(--vc-surface);
-  border-bottom: 1px solid var(--vc-border-subtle);
-}
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brand-name { font-family: var(--vc-font-display); font-weight: var(--vc-weight-display); font-size: var(--vc-font-size-2xl); letter-spacing: var(--vc-tracking-display); line-height: 1.05; white-space: nowrap; color: var(--vc-text); }
-.header-actions { display: flex; align-items: center; gap: 8px 10px; min-width: 0; }
-.header-actions .vc-button, .header-actions .vc-icon-button { --_h: 40px; white-space: nowrap; }
-.mode-tag.vc-tag { cursor: help; font-weight: var(--vc-weight-bold); letter-spacing: var(--vc-tracking-caps); }
-.lang-switch .vc-button { --_h: 40px; min-width: 2.75rem; justify-content: center; }
-.lang-switch .vc-button[aria-pressed="true"] { background: var(--vc-accent); border-color: var(--vc-accent); color: var(--vc-on-accent); }
-
-/* The four key figures, top right. A value waiting for its run shows the ellipsis in a quieter ink, and
-   its note says what it waits for. */
-.kpis { justify-self: end; display: grid; grid-template-columns: repeat(4, minmax(0, 11.5rem)); gap: 8px; }
-.kpi.vc-stat { min-width: 0; padding: 7px 12px 8px; gap: 1px; justify-content: flex-start; transition: background-color var(--vc-duration-base) var(--vc-ease-standard), border-color var(--vc-duration-base) var(--vc-ease-standard); }
-.kpi .vc-stat__label { font-size: var(--vc-font-size-xs); line-height: 1.2; text-wrap: balance; }
-.kpi .vc-stat__value { font-size: var(--fs-kpi); line-height: 1.05; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0.3em; }
-.kpi .vc-stat__value .vc-stat__was { margin-inline-end: 0; }
-.kpi .kpi-note { font-size: var(--vc-font-size-xs); line-height: 1.25; color: var(--vc-text-muted); text-wrap: balance; hyphens: auto; }
-.kpi[data-state="waiting"] .kpi-value { color: var(--vc-text-subtle); letter-spacing: 0.06em; }
-
-/* One sentence on what the page does and how real its data is, beside the byline. */
-.intro { display: flex; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 4px var(--gutter); background: var(--vc-surface); border-bottom: 1px solid var(--vc-border-subtle); }
-.intro-text { margin: 0; min-width: 0; flex: 1 1 32rem; max-width: 120ch; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); line-height: 1.35; }
-.intro .vc-byline { flex: none; flex-wrap: nowrap; white-space: nowrap; margin: 0; }
-.intro .vc-byline__person { min-height: 40px; }
-.intro .vc-byline__icon { min-width: var(--hit); min-height: 40px; }
-
-/* ---- step bar ------------------------------------------------------------------------------------------ */
-.stepbar { display: flex; align-items: center; gap: 12px; padding: 8px var(--gutter); background: var(--vc-bg-subtle); border-bottom: 1px solid var(--vc-border-subtle); }
-.stepbar .vc-button { --_h: var(--hit); flex: none; }
-/* Play, Pause and Replay keep one width, so the steps beside them stay put. */
-.play.vc-button { min-width: 7.5rem; justify-content: center; }
-.steps.vc-stepper { flex: 1 1 auto; margin: 0; min-width: 0; --_m: 1.9rem; }
-.steps .vc-step { min-width: 0; }
-.steps .vc-step__button { min-height: var(--hit); padding-block: 2px; }
-.steps .vc-step__label { font-weight: var(--vc-weight-semibold); white-space: nowrap; }
+/* ---- the band ------------------------------------------------------------------------------------------- */
+/* The band carries the run: the name, SIMULATION or LIVE, the six steps, Run it live after them with the AI
+   notice beside it in a live run, and the session's controls. */
+.vc-header__inner { gap: var(--vc-space-2); }
+.vc-header__brand { margin-inline-end: 0; white-space: nowrap; }
+.mode-tag.vc-tag { cursor: help; font-weight: var(--vc-weight-bold); }
+.steps.vc-stepper { margin: 0; }
+.steps .vc-step { min-width: 0; padding-inline: var(--vc-space-2); }
+.steps .vc-step__button { min-height: var(--hit); }
+.steps .vc-step__label { white-space: nowrap; }
 .steps .vc-step__button:disabled { cursor: default; }
-/* The hint line under a step keeps its height when empty, so the bar does not jump between steps. */
-.steps .vc-step__hint { min-height: calc(var(--vc-font-size-xs) * 1.5); }
-/* Run it live stands after the steps, so nobody takes it for the way to start; the AI notice beside it. */
-.live-group { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 10px; flex: none; max-width: 30rem; }
-.ai-notice.vc-tag { gap: 6px; flex: none; }
+.steps .vc-step__hint:empty { display: none; }
+.live-group { display: flex; align-items: center; flex-wrap: wrap; gap: var(--vc-space-2); flex: none; }
+.ai-notice.vc-tag { flex: none; }
+.vc-header__actions { gap: var(--vc-space-2); }
+.lang-switch .vc-button { padding-inline: var(--vc-space-2); }
+.lang-switch .vc-button[aria-pressed="true"] { background: var(--vc-text); border-color: var(--vc-text); color: var(--vc-bg); }
 
-/* ---- stage ---------------------------------------------------------------------------------------------- */
-.stage { min-height: 0; overflow: hidden; background-color: var(--vc-bg-sunken); background-image: var(--vc-honeycomb-pattern); background-size: var(--vc-honeycomb-pattern-size); }
-.stage:focus { outline: none; }
-.panel .vc-table-wrap { position: relative; }
-.step { height: 100%; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gutter); padding: var(--gutter); }
-/* position: relative keeps visually hidden text inside the panel that scrolls it; without it, such text
-   deep in a long table would make the whole page scroll. */
-.panel { position: relative; min-height: 0; overflow: auto; background: var(--vc-surface); border: 1px solid var(--vc-border-subtle); border-radius: var(--vc-radius-xl); box-shadow: var(--vc-shadow-sm); padding: clamp(16px, 1.6vw, 28px); }
-.story { display: flex; flex-direction: column; gap: 14px; }
-.step-title { margin: 0; font-family: var(--vc-font-display); font-weight: var(--vc-weight-display); font-size: clamp(1.6rem, 1.5vw + 0.9rem, 2.4rem); line-height: 1.08; letter-spacing: var(--vc-tracking-display); text-wrap: balance; color: var(--vc-text); }
+/* ---- the head: the claim and the key figures -------------------------------------------------------------- */
+.claim-box { min-width: 0; }
 .step-title:focus { outline: none; }
-.step-lead { margin: 0; font-size: var(--vc-font-size-lg); line-height: 1.4; color: var(--vc-text); max-width: 46ch; text-wrap: pretty; }
-.step-note { margin: 0; font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); max-width: 52ch; }
-.challengers { display: grid; gap: 6px; }
-.challenger-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
-.challenger-links li { display: flex; align-items: center; margin: 0; }
-.challenger-links .vc-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-weight: var(--vc-weight-semibold); }
-.challenger-links .vc-icon { --vc-icon-size: 15px; }
-
-/* What the page waits for, asked where the eye is: Vici's merlot callout with the one primary action, right
-   under what just happened, and in view however long the story grows. The callout stays pastel in both
-   themes, and Vici gives the button inside it the light theme's merlot. */
-.turn-bar.vc-callout {
-  position: sticky;
-  bottom: 0;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
-}
-.turn-bar .vc-callout__body > * + * { margin-top: 2px; }
-.turn-bar .vc-callout__title { font-size: var(--vc-font-size-lg); line-height: 1.2; }
-.cta.vc-button { --_h: 50px; --_fs: var(--vc-font-size-md); flex: none; white-space: nowrap; }
-
-/* The evidence: the four figures, one line each. */
-.evidence { display: flex; flex-direction: column; gap: 14px; }
-.panel-title { margin: 0; font-family: var(--vc-font-display); font-weight: var(--vc-weight-semibold); font-size: var(--vc-font-size-xl); letter-spacing: var(--vc-tracking-heading); color: var(--vc-text); }
-.figure-list { margin: 0; display: grid; gap: 0; }
-.figure-list > div { display: grid; grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr); gap: 4px 18px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--vc-border-subtle); }
-.figure-list > div:last-child { border-bottom: 1px solid var(--vc-border-subtle); }
-.figure-list dt { font-weight: var(--vc-weight-semibold); color: var(--vc-text); }
-.figure-list dd { margin: 0; color: var(--vc-text-muted); line-height: 1.4; max-width: 60ch; }
-/* The public-information note stays with the links it qualifies, rather than drifting to the panel's foot
-   on a tall screen. */
-.public-note { margin-top: 2px; }
-
-/* Play reads the step: the action's foot fills as the reading time runs (--fill), and the note beside it
-   says when Play moves on. Paused for six seconds, the action draws the eye (vc-attention-late). */
-.cta.vc-button { position: relative; overflow: hidden; }
-.cta::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: currentColor; opacity: 0.55; transform: scaleX(var(--fill, 0)); transform-origin: left; pointer-events: none; }
-.vc-attention-late { box-shadow: 0 0 0 4px color-mix(in oklab, var(--vc-accent) 28%, transparent); }
-/* The notes under the action sit in the callout, which keeps its pastel in the dark theme too: they take the
-   callout's own muted ink, never a page-theme token such as --vc-on-accent-soft, which turns pale in the dark. */
-.foot-note { margin: 0; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); font-variant-numeric: tabular-nums; }
-.foot-note:empty, .turn-reason:empty { display: none; }
-.turn-reason { margin: 0; font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); }
-.turn-text { margin: 0; }
-.turn-bar--next.vc-callout { background: var(--vc-surface); border-color: var(--vc-border-subtle); }
-.turn-bar--next .vc-callout__cell { background: var(--vc-bg-sunken); color: var(--vc-text-muted); }
-.turn-bar--next .vc-callout__title, .turn-bar--next .turn-text { color: var(--vc-text); }
-.turn-bar--next .cta.vc-button { --vc-accent: revert-layer; }
-.cta.vc-button:disabled { cursor: not-allowed; }
-.story > .turn-bar { margin-top: auto; }
-
-/* What an agent did, in lilac with its tag: what the AI wrote or suggested. */
-.agent-line { display: flex; align-items: baseline; gap: 10px; margin: 0; color: var(--vc-text); font-size: var(--vc-font-size-md); line-height: 1.4; max-width: 56ch; }
-.ai-tag.vc-tag { flex: none; gap: 4px; }
-.fiction-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); }
-.fiction-tag.vc-tag { font-weight: var(--vc-weight-semibold); }
-.step-company { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 0; font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); }
+.step-title.vc-claim { text-wrap: balance; }
+.step-company { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-1) var(--vc-space-3); margin: var(--vc-space-2) 0 0; font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); }
 .step-company__name { font-weight: var(--vc-weight-semibold); color: var(--vc-text); }
-.stale-link { font-weight: var(--vc-weight-semibold); }
+.kpis.vc-figures { flex-wrap: nowrap; }
+.kpi.vc-stat { min-width: 8.5rem; max-width: 12rem; }
+.kpi .vc-stat__label { line-height: 1.2; text-wrap: balance; }
+.kpi .kpi-note { font-size: var(--vc-font-size-xs); line-height: 1.25; color: var(--vc-text-muted); text-wrap: balance; }
+.kpi[data-state="waiting"] .vc-stat__value { color: var(--vc-text-subtle); }
+
+/* ---- the body: the evidence on the left, what the agents did on the right --------------------------------- */
+.stage:focus:not(:focus-visible) { outline: none; }
+/* The body scrolls, so the keyboard reaches it: its ring shows inside its edge (WCAG 2.4.7). */
+.stage:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-focus); outline-offset: calc(-1 * var(--vc-stroke-focus)); }
+/* Each step's view is a wrapper the body's grid looks through, so its two panels are the body's columns. */
+.stage > .step { display: contents; }
+.panel { min-width: 0; }
+.panel .vc-table-wrap { position: relative; }
+.story { display: flex; flex-direction: column; gap: var(--vc-space-3); }
+.panels-relation { margin: 0; font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); }
+.story-h { margin: var(--vc-space-2) 0 0; font-family: var(--vc-font-text); font-size: var(--vc-font-size-md); font-weight: var(--vc-weight-semibold); }
+.evidence-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--vc-space-1) var(--vc-space-3); }
+.evidence-caption .vc-exhibit__no { flex: none; }
+.evidence-caption .panel-title { flex: 1 1 16rem; }
+.evidence-caption .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-2); font-weight: var(--vc-weight-regular); }
+.step-lead { text-wrap: pretty; }
+.step-note { margin: 0; font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); max-width: 60ch; }
+.challengers { display: grid; gap: var(--vc-space-1); }
+.challenger-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-1) var(--vc-space-4); }
+.challenger-links li { display: flex; align-items: center; margin: 0; }
+.challenger-links li::before { content: none; }
+.challenger-links .vc-link { display: inline-flex; align-items: center; gap: var(--vc-space-1); min-height: var(--hit); font-weight: var(--vc-weight-semibold); }
+.public-note { margin-top: 2px; }
+.agent-line.vc-callout { margin: 0; }
+.ai-tag.vc-tag { flex: none; }
+.fiction-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-1) var(--vc-space-3); margin: 0; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); }
+.fiction-tag.vc-tag { font-weight: var(--vc-weight-semibold); }
+.stale-note { font-weight: var(--vc-weight-semibold); color: var(--vc-warning-text); }
 .muted { color: var(--vc-text-muted); }
+/* Exhibit 1.1: the issues by what they put at stake. */
+.stake-bars .vc-bars__label { overflow-wrap: anywhere; }
+.stake-none { margin-top: var(--vc-space-2); }
+
+/* ---- the decision bar --------------------------------------------------------------------------------------- */
+/* What the page waits for, asked where the eye is: Vici's vc-turn under the panels, in view however long the
+   exhibits grow, with the one primary action that names where it leads and Back after it. */
+.turn-slot { min-width: 0; }
+.turn-words { display: grid; gap: 2px; }
+.turn-words > :is(p, span, div) { margin: 0; }
+.vc-turn__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-2); }
+.turn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-2); }
+.cta.vc-button { white-space: nowrap; }
+.cta.vc-button:disabled { cursor: not-allowed; }
+.turn-reason { font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); }
+.turn-reason:empty { display: none; }
+.turn-icon { color: var(--vc-warning-text); }
+.turn-bar--stopped { border-color: var(--vc-warning-border); }
+
+/* ---- the foot ------------------------------------------------------------------------------------------------ */
+.vc-screen__foot .vc-byline__person { min-height: var(--hit); }
+.vc-screen__foot .vc-byline__icon { min-width: var(--hit); min-height: var(--hit); }
+.foot-data { color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); }
 
 /* ---- Start: the companies and their documents ----------------------------------------------------------- */
 .scenario-picker { display: grid; gap: 6px; justify-items: start; }
 .scenario-switch.vc-segmented > label > span { font-size: var(--vc-font-size-md); }
 /* After a switch that set choices aside: what went, and Undo, in the pitch's place. */
-.switch-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 0 0 12px; border: 1px solid var(--vc-border-subtle); border-radius: var(--vc-radius-md); background: var(--vc-bg-subtle); }
+.switch-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 0 0 12px; border: 1px solid var(--vc-border-subtle); background: var(--vc-bg-subtle); }
 .switch-undo__text { margin: 0; font-size: var(--vc-font-size-sm); line-height: 1.35; }
 .switch-undo .vc-button { flex: none; }
 .scenario-pitch { margin: 0; font-size: var(--vc-font-size-md); line-height: 1.35; color: var(--vc-text); }
 .doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.doc-chip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "cell title meta tags"; align-items: center; column-gap: 10px; min-height: var(--vc-control-md); padding: 0 10px; border: 1px solid var(--vc-border-subtle); border-radius: var(--vc-radius-md); background: var(--vc-surface); }
+.doc-chip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "cell title meta tags"; align-items: center; column-gap: 10px; min-height: var(--vc-control-md); padding: 0 10px; border: 1px solid var(--vc-border-subtle); background: var(--vc-surface); }
 /* A chip is as tall as a target, so the title of a document that opens (S3's annual report) is one. */
 .doc-chip__title > a.vc-link { display: inline-flex; align-items: center; min-height: var(--vc-control-md); }
 .doc-chip__cell { grid-area: cell; }
@@ -183,15 +120,19 @@ html { font-size: clamp(100%, 0.48vw + 50%, 112.5%); }
 .issue-table { width: 100%; }
 .issue-table th, .issue-table td { vertical-align: top; }
 .issue-cell { font-weight: var(--vc-weight-regular); min-width: 14rem; }
+/* A tag with a short form written out in it (js/shortforms.js) wraps instead of widening the issue's column. */
+.vc-tag.sf-tag { white-space: normal; }
 .issue-title { display: block; font-weight: var(--vc-weight-semibold); color: var(--vc-text); line-height: 1.3; }
 .issue-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); }
 .found { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .found-quote { display: block; flex-basis: 100%; font-style: italic; color: var(--vc-text-muted); }
-.found-check { font-style: normal; color: var(--vc-text-subtle); }
+.found-check { font-style: normal; color: var(--vc-text-muted); }
 .issue-kpis { display: inline; }
 .issue-kpis__label { font-weight: var(--vc-weight-semibold); margin-right: 4px; }
 .issue-status { display: block; margin-top: 4px; font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-semibold); color: var(--vc-text); }
-.issue-why { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; font-size: var(--vc-font-size-xs); color: var(--vc-feature-text); }
+.issue-basis { display: block; margin-top: 4px; font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); }
+.table-key { margin: var(--vc-space-2) 0 0; font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); }
+.issue-why { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; font-size: var(--vc-font-size-xs); color: var(--vc-info-text); }
 .issue-row--member > th { padding-left: 28px; position: relative; }
 .issue-row--member > th::before { content: ""; position: absolute; left: 12px; top: 0; bottom: 50%; width: 10px; border-left: 2px solid var(--vc-border); border-bottom: 2px solid var(--vc-border); }
 .issue-row--parked .issue-title { color: var(--vc-text-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -202,7 +143,7 @@ html { font-size: clamp(100%, 0.48vw + 50%, 112.5%); }
 .decide-cell { min-width: 15.5rem; }
 .decide-group { display: flex; gap: 4px; }
 .decide-btn.vc-button { min-width: 0; padding-inline: 10px; }
-.decide-btn.is-on, .place-btn.is-on { background: var(--vc-accent); border-color: var(--vc-accent); color: var(--vc-on-accent); }
+.decide-btn.is-on, .place-btn.is-on { background: var(--vc-text); border-color: var(--vc-text); color: var(--vc-bg); }
 .decide-detail { display: block; margin-top: 6px; }
 .decide-detail .vc-select { width: 100%; max-width: 15.5rem; }
 .sources summary { cursor: pointer; font-weight: var(--vc-weight-semibold); min-height: 40px; display: flex; align-items: center; gap: 6px; list-style: none; }
@@ -224,38 +165,28 @@ summary::-webkit-details-marker { display: none; }
 .vc-dialog__header > .vc-icon-button { --_h: var(--vc-control-md); }
 .vc-guide .vc-step__button { min-height: var(--vc-control-md); }
 
-/* ---- Ideate: the honeycomb and the idea's page ------------------------------------------------------------- */
-/* The comb: up to six ideas in one zigzag row, then two rows of four or of six (js/charts.js). A cell is as
-   high as --pi-cell asks, or less where its columns would run past the box: the box is a size container, and
-   a comb of c columns is c × (0.75 w + 0.866 gap) + 0.25 w wide, with w = 1.1547 h. */
-.ideas-comb-wrap { container-type: inline-size; }
-.ideas-comb {
-  --pi-cell: clamp(7rem, 12vh, 10rem);
-  --pi-gap: 8px;
-  --vc-honeycomb-gap: var(--pi-gap);
-  --vc-honeycomb-cell: min(var(--pi-cell), calc((100cqi - 0.866 * var(--pi-gap) * var(--pi-cols)) / (1.1547 * (0.75 * var(--pi-cols) + 0.25))));
-  width: fit-content;
-  margin: 4px auto 0;
-}
-.ideas-comb--1 { --vc-honeycomb-cols: 1; --pi-cols: 1; }
-.ideas-comb--2 { --vc-honeycomb-cols: 2; --pi-cols: 2; }
-.ideas-comb--3 { --vc-honeycomb-cols: 3; --pi-cols: 3; }
-.ideas-comb--4 { --vc-honeycomb-cols: 4; --pi-cols: 4; }
-.ideas-comb--5 { --vc-honeycomb-cols: 5; --pi-cols: 5; }
-.ideas-comb--6 { --vc-honeycomb-cols: 6; --pi-cols: 6; }
-.comb-cell { display: grid; }
-button.vc-tile { border: 0; font: inherit; font-weight: var(--vc-weight-semibold); cursor: pointer; padding: 0 14%; }
-button.vc-tile:hover, button.vc-tile:focus-visible { --_bg: var(--vc-accent); --_fg: var(--vc-on-accent); outline: none; }
-.comb-name { line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
-.comb-place { font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-bold); }
-.comb-tile--pick { --_bg: var(--vc-merlot-700); --_fg: var(--vc-neutral-50); }
-.comb-note { margin-top: 8px; }
+/* ---- Ideate: the ideas as cards, and the idea's page -------------------------------------------------------- */
+/* One card per idea in Vici's grid; the card is the button that opens the idea's page. The exhibit's point is
+   the top idea before a decision, the first pick after it; a pick says its place in words. */
+.ideas-grid { margin: 0; }
+.idea-cell { display: grid; }
+button.idea-card { width: 100%; padding: 0; border: var(--vc-stroke-thin) solid var(--vc-border); background: var(--vc-bg); color: var(--vc-text); font: inherit; text-align: start; cursor: pointer; }
+button.idea-card:hover { border-color: var(--vc-text); }
+button.idea-card:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-focus); outline-offset: 2px; }
+.idea-card__body { display: grid; gap: var(--vc-space-1); align-content: start; min-height: 5.5rem; }
+.idea-card__name { font-weight: var(--vc-weight-semibold); line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.idea-card__place { justify-self: start; }
+.idea-card--pick { border-color: var(--vc-text); }
+.idea-card.is-point { border-color: var(--vc-data-point); outline: var(--vc-stroke-thin) solid var(--vc-data-point); outline-offset: -2px; }
+.idea-card.is-point .idea-card__name { color: var(--vc-text); }
+.idea-card__score { font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-bold); font-variant-numeric: tabular-nums; }
+.comb-note { margin-top: var(--vc-space-2); }
 .idea-drawer.vc-dialog--drawer { width: min(46rem, 96vw); }
 .idea-drawer__head { display: grid; gap: 4px; }
 .idea-page { display: grid; gap: 18px; }
 .idea-what { margin: 0; font-size: var(--vc-font-size-lg); line-height: 1.4; }
 .idea-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.idea-facts p { margin: 0; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--vc-border-subtle); border-radius: var(--vc-radius-md); background: var(--vc-bg-subtle); }
+.idea-facts p { margin: 0; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--vc-border-subtle); background: var(--vc-bg-subtle); }
 .idea-facts strong { font-size: var(--vc-font-size-xl); line-height: 1.1; }
 .idea-facts .muted { font-size: var(--vc-font-size-xs); }
 .idea-label { font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); font-weight: var(--vc-weight-semibold); }
@@ -269,7 +200,7 @@ button.vc-tile:hover, button.vc-tile:focus-visible { --_bg: var(--vc-accent); --
 .idea-how > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 4px 14px; padding: 7px 0; border-top: 1px solid var(--vc-border-subtle); }
 .idea-how dt { font-weight: var(--vc-weight-semibold); }
 .idea-how dd { margin: 0; }
-.idea-how .how-decision { background: var(--vc-accent-soft); color: var(--vc-on-accent-soft); padding-inline: 8px; border-radius: var(--vc-radius-sm); }
+.idea-how .how-decision { background: var(--vc-surface-selected); color: var(--vc-text); padding-inline: 8px; }
 .figures-table td, .figures-table th { vertical-align: top; }
 .figure-source { display: block; font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); }
 .ratings-table td:last-child { color: var(--vc-text-muted); }
@@ -279,7 +210,7 @@ button.vc-tile:hover, button.vc-tile:focus-visible { --_bg: var(--vc-accent); --
 /* ---- Score: weights, chart and table ------------------------------------------------------------------------ */
 .score-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .score-actions .vc-button { --_h: var(--hit); }
-.weights { display: grid; gap: 4px; padding: 7px 12px; border: 1px solid var(--vc-border-subtle); border-radius: var(--vc-radius-lg); background: var(--vc-bg-subtle); }
+.weights { display: grid; gap: 4px; padding: 7px 12px; border: 1px solid var(--vc-border-subtle); background: var(--vc-bg-subtle); }
 .weights-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; }
 .weight-field.vc-field { gap: 0; }
 .weight-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; line-height: 1.25; }
@@ -299,23 +230,21 @@ button.vc-tile:hover, button.vc-tile:focus-visible { --_bg: var(--vc-accent); --
 .score-chart { display: block; width: 100%; height: auto; overflow: visible; }
 .chart-grid line { stroke: var(--vc-chart-grid); stroke-width: 1; }
 .chart-axis line { stroke: var(--vc-chart-axis); stroke-width: 1; }
-.chart-axis text { fill: var(--vc-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart-axis text { fill: var(--vc-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .chart-axis .chart-axis-title { font-variant-numeric: normal; }
-.chart-axis .chart-axis-title { fill: var(--vc-text-muted); font-size: 11px; font-weight: var(--vc-weight-semibold); }
-.chart-point { --pi-idea: var(--vc-lilac-600); --pi-pick: var(--vc-merlot-700); cursor: default; outline: none; }
-/* Dark: merlot-600 and lilac-500 pass contrast and colour-blind separation on the dark surface (the dataviz
-   validator, 24 November 2026); like every dark step of Vici they read soft, so fill, place and label
-   carry the difference too. */
-html[data-theme="dark"] .chart-point, html[data-theme="dark"] .chart-legend { --pi-idea: var(--vc-lilac-500); --pi-pick: var(--vc-merlot-600); }
+.chart-axis .chart-axis-title { fill: var(--vc-text-muted); font-size: 13px; font-weight: var(--vc-weight-semibold); }
+.chart-point { --pi-idea: var(--vc-data-rest); --pi-pick: var(--vc-data-rest); cursor: default; outline: none; }
 .chart-whisker { stroke: var(--pi-idea); stroke-width: 2; opacity: 0.45; }
 .chart-hit { fill: transparent; }
-.chart-hex { fill: var(--vc-surface); stroke: var(--pi-idea); stroke-width: 2.5; }
-.chart-point--pick .chart-hex { fill: var(--pi-pick); stroke: var(--vc-surface); stroke-width: 2; }
+.chart-mark { fill: var(--vc-bg); stroke: var(--pi-idea); stroke-width: 2; }
+.chart-point--pick .chart-mark { fill: var(--pi-pick); stroke: var(--pi-pick); }
+.chart-point.is-point .chart-mark { fill: var(--vc-data-point); stroke: var(--vc-data-point); }
+.chart-point.is-point .chart-whisker { stroke: var(--vc-data-point); }
 .chart-point--pick .chart-whisker { stroke: var(--pi-pick); }
-.chart-place { fill: var(--vc-neutral-0); font-size: 10px; font-weight: var(--vc-weight-bold); pointer-events: none; }
-.chart-label { fill: var(--vc-text); font-size: 11.5px; pointer-events: none; paint-order: stroke; stroke: var(--vc-surface); stroke-width: 3px; stroke-linejoin: round; }
-.chart-point:focus-visible .chart-hex, .chart-point:hover .chart-hex { stroke: var(--vc-focus); stroke-width: 3; }
-.chart-tip { position: absolute; z-index: 2; transform: translate(12px, -50%); padding: 6px 10px; border: 1px solid var(--vc-border); border-radius: var(--vc-radius-sm); background: var(--vc-surface-raised); box-shadow: var(--vc-shadow-md); font-size: var(--vc-font-size-xs); line-height: 1.35; pointer-events: none; white-space: nowrap; }
+.chart-place { fill: var(--vc-bg); font-size: 10px; font-weight: var(--vc-weight-bold); pointer-events: none; }
+.chart-label { fill: var(--vc-text); font-size: 13px; pointer-events: none; paint-order: stroke; stroke: var(--vc-bg); stroke-width: 3px; stroke-linejoin: round; }
+.chart-point:focus-visible .chart-mark, .chart-point:hover .chart-mark { stroke: var(--vc-focus); stroke-width: 3; }
+.chart-tip { position: absolute; z-index: 2; transform: translate(12px, -50%); padding: 6px 10px; border: 1px solid var(--vc-border); background: var(--vc-surface-raised); box-shadow: var(--vc-shadow-lg); font-size: var(--vc-font-size-xs); line-height: 1.35; pointer-events: none; white-space: nowrap; }
 .chart-tip[data-side="left"] { transform: translate(calc(-100% - 12px), -50%); }
 .chart-tip-sub { color: var(--vc-text-muted); }
 .chart-legend.vc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); }
@@ -323,17 +252,16 @@ html[data-theme="dark"] .chart-point, html[data-theme="dark"] .chart-legend { --
 /* The legend keeps Vici's type and spacing but draws the chart's own two markers: filled for the shortlist,
    outlined for the other ideas, so the difference holds without colour. */
 .chart-legend.vc-legend > li::before { content: none; }
-.chart-legend { --pi-idea: var(--vc-lilac-600); --pi-pick: var(--vc-merlot-700); }
-.legend-hex { width: 14px; height: 12px; clip-path: var(--vc-hex); background: var(--pi-idea); position: relative; }
-.legend-hex::after { content: ""; position: absolute; inset: 2.5px 3px; clip-path: var(--vc-hex); background: var(--vc-surface); }
-.legend-hex--pick { background: var(--pi-pick); }
-.legend-hex--pick::after { display: none; }
+.chart-legend { --pi-idea: var(--vc-data-rest); --pi-pick: var(--vc-data-rest); }
+.legend-mark { width: 12px; height: 12px; border: 2px solid var(--pi-idea); background: var(--vc-bg); }
+.legend-mark--pick { background: var(--pi-pick); border-color: var(--pi-pick); }
 .score-table .crit-col { color: var(--vc-text-muted); }
 /* Below 1600 px the table keeps what the weights act on: the seven ratings and the score. Build effort is
    the chart's axis and the cost of a run is on each idea's page, so their columns wait for a wide screen. */
 @media (max-width: 1599px) { .score-table .wide-col { display: none; } }
 .score-table .link-button { white-space: normal; text-align: left; }
-.score-table tr.is-pick > * { background: color-mix(in oklab, var(--vc-accent-soft) 60%, transparent); }
+/* A pick carries a rule at its start; the background stays for the one row that makes the exhibit's point. */
+.score-table tr.is-pick > :first-child { box-shadow: inset var(--vc-tracker-mark) 0 0 var(--vc-text); }
 .score-value strong { font-size: var(--vc-font-size-md); }
 .link-button { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; font-weight: var(--vc-weight-semibold); color: var(--vc-text-link); text-align: left; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; min-height: var(--vc-control-md); }
 .link-button:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-focus); outline-offset: 2px; }
@@ -342,16 +270,17 @@ html[data-theme="dark"] .chart-point, html[data-theme="dark"] .chart-legend { --
 
 /* ---- Shortlist ---------------------------------------------------------------------------------------------- */
 .pick-summary { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.pick-summary li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 8px 12px; border: 1px solid var(--vc-accent); border-radius: var(--vc-radius-md); background: var(--vc-accent-soft); color: var(--vc-on-accent-soft); }
+.pick-summary li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 8px 12px; border: 1px solid var(--vc-text); background: var(--vc-surface-selected); color: var(--vc-text); }
 .pick-summary li.is-empty { border-style: dashed; border-color: var(--vc-border); background: transparent; color: var(--vc-text-muted); }
-.pick-place { font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-bold); text-transform: uppercase; letter-spacing: var(--vc-tracking-caps); }
+.pick-place { font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-bold); }
 .pick-name { font-weight: var(--vc-weight-semibold); }
 .pick-points { font-size: var(--vc-font-size-xs); }
 .pick-table th, .pick-table td { vertical-align: middle; }
 .pick-idea { font-weight: var(--vc-weight-regular); }
 .pick-idea .link-button { display: flex; }
 .pick-issue { display: block; margin-top: 2px; font-size: var(--vc-font-size-xs); color: var(--vc-text-muted); line-height: 1.3; }
-.pick-table tr.is-pick > * { background: color-mix(in oklab, var(--vc-accent-soft) 60%, transparent); }
+/* A pick carries a rule at its start; the background stays for the one row that makes the exhibit's point. */
+.pick-table tr.is-pick > :first-child { box-shadow: inset var(--vc-tracker-mark) 0 0 var(--vc-text); }
 .place-cell { white-space: nowrap; }
 .place-group { display: flex; gap: 4px; }
 .place-btn.vc-button { min-width: 2.75rem; justify-content: center; }
@@ -365,11 +294,11 @@ html[data-theme="dark"] .chart-point, html[data-theme="dark"] .chart-legend { --
 .pi-report .vc-report__page p { margin: 0 0 8px; }
 .pi-report .vc-report__page > p:last-child { margin-bottom: 0; }
 .pi-report .vc-report__title { font-size: clamp(1.6rem, 1rem + 1.6vw, 2.35rem); }
-.pi-report .vc-report__brand .vc-cell { flex: none; }
+.pi-report .vc-report__brand .vc-icon { flex: none; }
 .rep-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0 !important; }
-.pi-report .ideas-comb--still { --pi-cell: clamp(5.5rem, 9vw, 7.5rem); margin: 22px 0 0; }
-.ideas-comb--still .comb-tile { cursor: default; }
-.comb-score { font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-bold); font-variant-numeric: tabular-nums; }
+.pi-report .ideas-grid--still { margin: 22px 0 0; }
+.ideas-grid--still .idea-card { display: block; border: var(--vc-stroke-thin) solid var(--vc-border); }
+.idea-card__score-old { font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-bold); font-variant-numeric: tabular-nums; }
 .rep-stopped.vc-alert { display: flex; align-items: flex-start; gap: 10px; width: 100%; max-width: 210mm; box-sizing: border-box; margin: 0; }
 .rep-headline { font-family: var(--vc-font-display); font-size: var(--vc-font-size-xl); line-height: 1.25; letter-spacing: var(--vc-tracking-heading); }
 .rep-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
@@ -386,7 +315,8 @@ html[data-theme="dark"] .chart-point, html[data-theme="dark"] .chart-legend { --
 .rep-sources { overflow-wrap: anywhere; }
 .rep-table-wrap { margin: 0 0 10px; }
 .rep-table th, .rep-table td { vertical-align: top; }
-.rep-table tr.is-pick > * { background: color-mix(in oklab, var(--vc-accent-soft) 55%, transparent); }
+/* A pick carries a rule at its start; the background stays for the one row that makes the exhibit's point. */
+.rep-table tr.is-pick > :first-child { box-shadow: inset var(--vc-tracker-mark) 0 0 var(--vc-text); }
 .rep-issue { display: inline; font-weight: var(--vc-weight-semibold); }
 .rep-ref { margin-inline-start: 4px; font-size: var(--vc-font-size-xs); font-weight: var(--vc-weight-bold); color: var(--vc-text-muted); white-space: nowrap; }
 .rep-a { display: inline-block; min-width: 2.2em; font-weight: var(--vc-weight-bold); font-variant-numeric: tabular-nums; }
@@ -417,8 +347,6 @@ html[data-theme="dark"] .chart-point, html[data-theme="dark"] .chart-legend { --
   .report-view .pi-report a.vc-byline__person { min-height: 40px; }
   .report-view .pi-report a.vc-byline__icon { min-width: 40px; min-height: 40px; justify-content: center; }
 }
-/* In the dark theme the page's chart uses dark steps; the report is paper, so it keeps the light ones. */
-html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="light"] .chart-legend { --pi-idea: var(--vc-lilac-600); --pi-pick: var(--vc-merlot-700); }
 /* The report's tables keep to their sheet, on screen and on paper, as the SWOT and PESTEL Challengers' do:
    heads in sentence case that wrap between words, tighter cells, long words hyphenated in the report's
    language (a word with no break point gives way inside it, so nothing runs past the sheet), figures whole.
@@ -430,7 +358,7 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
 .pi-report .vc-table tbody .vc-num { overflow-wrap: normal; white-space: nowrap; }
 .pi-report .figures-table thead th:nth-child(1) { width: 27%; }
 .pi-report .figures-table thead th:nth-child(2) { width: 31%; }
-.rep-place-line { color: var(--vc-merlot-700); font-weight: var(--vc-weight-semibold); }
+.rep-place-line { color: var(--vc-text); font-weight: var(--vc-weight-semibold); }
 /* What is at stake: the sum whole and to the right; the range, the group note and the AI tag wrap under it. */
 .rep-stake { text-align: end; font-variant-numeric: tabular-nums; }
 .rep-stake > strong { white-space: nowrap; }
@@ -463,12 +391,12 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
   .pi-report .vc-report__page:not(.vc-report__cover) > :is(h2, h3, h4, h5):first-child { font-size: 15pt; margin-bottom: 5px; }
   .pi-report .vc-report__page :is(h3, h4, h5, h6):not(.vc-report__title) { margin: 7px 0 2px; font-size: 10pt; }
   .pi-report .vc-report__title { font-size: 26pt; }
-  .pi-report .ideas-comb--still { --pi-cell: 30mm; }
+  .pi-report .ideas-grid--still .idea-card__body { min-height: 0; }
   .pi-report .vc-table { font-size: 9pt; line-height: 1.32; }
   .pi-report .vc-table :is(th, td) { padding-block: 2px; }
   .pi-report .vc-table :is(th, td) { padding: 1mm 1.6mm; }
   .pi-report .rating-cells .vc-rating__cell { width: 11px; height: 9.5px; }
-  .pi-report .rep-glance { font-size: 8.5pt; }
+  .pi-report .rep-glance { font-size: 8.2pt; }
   /* On paper the numbers' heads fit narrower columns, so the idea and what it does take the room back. */
   .rep-glance thead th:nth-child(1) { width: 7%; }
   .rep-glance thead th:nth-child(2) { width: 32%; }
@@ -501,6 +429,21 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
   .pi-report .rep-page--idea .idea-facts .muted { font-size: 7.5pt; line-height: 1.25; }
   .pi-report .rep-page--idea .ratings-table :is(th, td) { padding-block: 0.6mm; }
   .rep-idea-tags { margin: -4px 0 6px !important; }
+  /* Vici 2.0 prints a report on A4 landscape, as a deck: an idea's fact sheet runs in two columns, its
+     sections whole, and the glance sets its chart beside its table, so each still takes one sheet. */
+  .pi-report .rep-page--idea .idea-page { display: block; columns: 2; column-gap: 8mm; }
+  .pi-report .rep-page--idea { font-size: 8.5pt; line-height: 1.22; }
+  .pi-report .vc-report__cover .ideas-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.5mm; margin-top: 5mm; }
+  .pi-report .ideas-grid--still .vc-card__body { padding: 2mm 2.6mm; }
+  .pi-report .ideas-grid--still .idea-card__name { font-size: 10pt; }
+  .pi-report .rep-page--idea .idea-page > * { break-inside: avoid; margin: 0 0 2.4mm; }
+  .pi-report .rep-page--idea .idea-page > :is(.idea-what, .idea-facts) { column-span: all; }
+  .pi-report .rep-page--idea :is(.idea-section--ratings, .idea-section--how, .idea-section--figures) { break-inside: auto; }
+  .pi-report .rep-page--idea .idea-how > div { break-inside: avoid; }
+  .pi-report .rep-page--glance { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 2fr); column-gap: 6mm; align-items: start; }
+  .pi-report .rep-page--glance > * { grid-column: 1 / -1; }
+  .pi-report .rep-page--glance > .rep-table-wrap { grid-column: 1; grid-row: 3; }
+  .pi-report .rep-page--glance > .rep-chart { grid-column: 2; grid-row: 3; margin-top: 0; }
   .rep-stats { margin: 2px 0 4px; }
   .rep-stat.vc-stat { padding: 5px 8px; }
 }
@@ -531,8 +474,8 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
 .brief-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 
 /* ---- Start, live: the drop zone and the fields ------------------------------------------------------------------ */
-/* The zone takes the story's free height; its file list scrolls inside it, never under the Your turn bar. */
-.story > .intake-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* The zone is the exhibit; its file list scrolls inside it, never under the decision bar. */
+.evidence .intake-zone { display: flex; flex-direction: column; }
 .intake-zone .vc-dropzone__target { flex: none; min-height: 0; padding-block: 14px; }
 .intake-zone .vc-dropzone__notice { flex: none; }
 .intake-summary { flex: none; margin: 0; font-size: var(--vc-font-size-sm); font-weight: var(--vc-weight-semibold); color: var(--vc-text); }
@@ -540,7 +483,7 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
 .intake-zone .vc-dropzone__files:empty { display: none; }
 /* Once files are in, the zone shrinks to one line, so the list has the room. */
 .intake-zone--files .vc-dropzone__target { display: flex; align-items: center; justify-content: center; min-height: 44px; padding-block: 6px; }
-.intake-zone--files .vc-dropzone__target > .vc-cell, .intake-zone--files .vc-dropzone__hint { display: none; }
+.intake-zone--files .vc-dropzone__target > .vc-icon, .intake-zone--files .vc-dropzone__hint { display: none; }
 .intake-problems { display: flex; gap: 10px; margin: 0; }
 .intake-problems ul { margin: 0; padding-left: 1.1em; }
 .count-field { max-width: 22rem; }
@@ -560,21 +503,15 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
 .live-msg[data-tone="error"] { color: var(--vc-danger-text); font-weight: var(--vc-weight-medium); }
 .live-advanced { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .live-pdfs { margin: 0; }
-/* The bar while an agent works: lilac, as Vici marks what the AI does, with a light that runs round its cell. */
-.turn-bar--busy .vc-callout__cell { display: grid; place-items: center; }
+/* The bar while an agent works: the AI's mark and a spinner beside its title. */
 .turn-spinner { --vc-spinner-color: currentColor; }
 .busy-meta { margin: 0; font-size: var(--vc-font-size-sm); color: var(--vc-text-muted); font-variant-numeric: tabular-nums; }
 .busy-note { margin: 0; font-size: var(--vc-font-size-sm); color: var(--vc-text); }
 .busy-note:empty { display: none; }
 /* While an agent works, the rest of the step waits, and looks it. */
-.evidence[inert], .story > [inert] { opacity: 0.62; transition: opacity var(--vc-duration-base, 0.2s) ease; }
-/* When a step stops: what happened across the bar's whole width, then the one thing to do with the other
-   ways on beside it, then what the checks found, folded. */
-.turn-bar--stopped.vc-callout, .turn-bar--inline.vc-callout { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-.turn-bar--inline .turn-actions { margin-top: 6px; }
-.turn-bar--inline .cta.vc-button { --_h: 46px; }
-.turn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.turn-bar--stopped .cta.vc-button { --_h: var(--vc-control-md); --_fs: var(--vc-font-size-sm); }
+.panel[inert] { opacity: 0.62; transition: opacity var(--vc-duration-base, 0.2s) ease; }
+/* When a step stops: what happened, the one thing to do with the other ways on beside it, then what the
+   checks found, folded. */
 /* What the checks found and the report so far: folded under the stopped bar's actions, one line each. */
 .stop-problems, .stop-done { margin-top: 2px; }
 :is(.stop-problems, .stop-done) summary { cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; list-style: none; font-size: var(--vc-font-size-sm); font-weight: var(--vc-weight-semibold); }
@@ -599,7 +536,7 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
 .boot[data-state="done"] { opacity: 0; pointer-events: none; }
 .boot-card { width: min(640px, 100%); }
 .boot-brand { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
-.boot-brand .brand-name { font-size: 2.1rem; }
+.boot-brand .brand-name { font-family: var(--vc-font-display); font-size: 2.1rem; }
 .boot-status { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: var(--vc-font-size-lg); }
 .boot[data-state="failed"] .boot-status .vc-spinner { display: none; }
 .boot-detail { margin: 0 0 14px; }
@@ -608,68 +545,25 @@ html .pi-report[data-theme="light"] .chart-point, html .pi-report[data-theme="li
 @keyframes bootReveal { to { opacity: 1; visibility: visible; } }
 
 /* ---- larger and smaller windows ---------------------------------------------------------------------------- */
-@media (min-width: 1700px) {
-  :root { --fs-kpi: var(--vc-font-size-3xl); }
-  .kpis { grid-template-columns: repeat(4, minmax(0, 13rem)); }
+/* Below 1280 px the six steps take a row of their own in the band, so none scrolls out of sight. */
+@media (max-width: 79.99em) {
+  .steps.vc-stepper { order: 10; flex: 1 1 100%; }
+  .vc-header__actions { margin-inline-start: auto; }
 }
-@media (max-width: 1500px) {
-  .kpis { grid-template-columns: repeat(4, minmax(0, 10.5rem)); gap: 6px; }
-  .kpi.vc-stat { padding: 6px 10px 7px; }
-  .brand-name { font-size: var(--vc-font-size-xl); }
-  .steps .vc-step__label { font-size: var(--vc-font-size-sm); }
+/* Narrower than 1000 px or lower than 600 px Vici lets the screen flow as a page; the band's steps wrap. */
+@media (max-width: 62.49em) {
+  .kpis.vc-figures { flex-wrap: wrap; }
+  .kpi.vc-stat { max-width: none; }
 }
-@media (max-width: 1366px) {
-  .app-header { gap: 8px 12px; }
-  .header-actions { gap: 6px; }
-  .header-actions .vc-button:not(.lang-option) { --_px: 12px; }
-  .lang-switch .vc-button { min-width: 40px; --_px: 8px; }
-  .brand { gap: 10px; }
-  /* The name takes two lines, so the four key figures keep their notes whole. */
-  .brand-name { max-width: 5.5em; font-size: var(--vc-font-size-lg); white-space: normal; }
-  .kpis { grid-template-columns: repeat(4, minmax(0, 9.4rem)); }
-  .stepbar { gap: 10px; }
-  .steps.vc-stepper { --_m: 1.6rem; }
-}
-@media (max-width: 1100px) {
-  .app-header { grid-template-columns: minmax(0, 1fr) auto; }
-  .kpis { grid-column: 1 / -1; justify-self: stretch; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .stepbar { flex-wrap: wrap; }
-  .step { grid-template-columns: minmax(0, 1fr); overflow: auto; height: auto; min-height: 100%; }
-}
-@media (max-width: 760px) {
-  .app-shell { height: auto; overflow: visible; }
-  .stage { overflow: visible; }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .header-actions { flex-wrap: wrap; }
-  .intro { flex-wrap: wrap; }
-  .figure-list > div { grid-template-columns: minmax(0, 1fr); }
-  .turn-bar.vc-callout { grid-template-columns: auto minmax(0, 1fr); }
-  .turn-bar .cta { grid-column: 1 / -1; justify-self: start; }
-}
-/* Laptop screens shared at 1280 × 720 or 1366 × 768: everything stays in view. */
-@media (max-height: 820px) and (min-width: 961px) {
-  .app-header { padding-block: 5px; }
-  .kpi.vc-stat { padding: 4px 8px 5px; }
-  .intro { padding-block: 2px; }
-  .stepbar { padding-block: 5px; }
-  .stepbar .vc-button { --_h: 40px; }
-  .steps .vc-step__button { min-height: 40px; }
-  .step { padding: 14px var(--gutter); gap: 14px; }
-  .panel { padding: 16px 20px; }
-  .story, .evidence { gap: 8px; }
-  .step-title { font-size: clamp(1.45rem, 1.2vw + 0.85rem, 2rem); }
-  .step-lead { font-size: var(--vc-font-size-md); }
-  .figure-list > div { padding: 7px 0; }
-  .cta.vc-button { --_h: 44px; }
-  .turn-bar.vc-callout { padding: 8px 12px; gap: 10px; }
+@media (max-width: 47.99em) {
+  .scenario-switch.vc-segmented { flex-wrap: wrap; max-width: 100%; }
+  .steps .vc-step__label { white-space: normal; }
+  .turn-actions { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kpi.vc-stat { transition: none; }
-  .summary-chevron { transition: none; }
   .boot { transition: none; }
 }
 @media (forced-colors: active) {
-  .vc-attention { outline: 3px solid Highlight; outline-offset: 2px; }
-  .turn-bar.vc-callout { border: 2px solid CanvasText; }
-  .lang-switch .vc-button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .vc-turn { border: 2px solid CanvasText; }
+  .idea-card.is-point { outline: 3px solid Highlight; }
 }
