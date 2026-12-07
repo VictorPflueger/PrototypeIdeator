@@ -1,0 +1,46 @@
+PASS  it prints two tables, the runs and the ideas (2)
+PASS  storage is as before the line ran, with no cookie, database or cache
+PASS  the key is never written to the console
+PASS  no page error and no security-policy error
+
+PAGE LANGUAGES OK
+PAGE TILES OK
+PAGE STORAGE OK
+COMB LAID OUT
+PAGE LAYOUT OK
+PAGE PROBE OK
+
+=== Summary ===
+PASS  tokens        0 s  colour system on Vici's tokens, light and dark: contrast and colour-blind separation
+PASS  page-icon     0 s  page icon: favicon, header and loading screen, as on the website's card
+PASS  i18n          0 s  both languages: the same keys, no empty value, the same placeholders, every key used, no typed sentence
+PASS  policy        0 s  the security policy, the client and the token count the only request modules, one host, nothing inline, the storage rule in the code
+PASS  unit          0 s  the shared client against a stand-in, cost, formats, the key store, the session held in memory
+PASS  engine        0 s  golden cases PI1 to PI3 in both languages: scores, rankings and tie-breaks, stability, estimates to the cent
+PASS  handoff       0 s  golden case PI4: a challenger's file read without a request, and every refusal
+PASS  facts         0 s  the placeholders and the fact audit: what passes, what is refused, Unchecked after two refusals
+PASS  schemas       0 s  every contract, both JSON files equal their modules, the output schemas inside the API's limits
+PASS  scenarios     2 s  the three scenarios: the checker on S1 to S3, planted defects caught, stand-ins marked, the S3 PDF's quotes on their pages
+PASS  simulation    0 s  the simulation model: frozen figures in both languages, and another path that agrees with the engine
+PASS  kpis          0 s  the shared KPI library: sectors, ids, names in both languages, no benchmark value
+PASS  guards        1 s  the agents' guards: every refusal, the fact audit and the notes on a broken copy of a good answer
+PASS  prompts       0 s  the Ideator's prompt and input: rules, rubric, criteria, the cap, about 700 tokens
+PASS  probe         0 s  the Ideator probe against a scripted stand-in: requests, checks, ranking, cost, errors, the key
+PASS  pipeline     14 s  the live pipeline against the stand-in: settings, one repair, the budget cap, the meter to 1e-9, retries, Stop, every error's message
+PASS  privacy       0 s  what looks private: e-mail addresses, phone numbers, IBANs and keywords found, clean text left alone
+PASS  parity        0 s  the shared parts equal every sibling's copy that exists
+PASS  hygiene       0 s  no client, prospect, contact or meeting named in any published file
+PASS  docs          0 s  the documents: sections, version, every path they name, the probe line, the prices
+FAIL  vici         39 s  Vici's own checks on the page served and rendered in both languages, the texts, the docs; vici/ byte for byte
+PASS  hexagon       6 s  nothing round: the app's files, and the rendered page in both themes
+PASS  presenter   101 s  the simulation played in Chromium: scenarios, key figures, choices, weights, Play, ideas and the guide
+PASS  intake        6 s  the live run's intake: what the drop zone reads, refuses and limits, with no request
+PASS  live        229 s  a live run in Chromium against the stand-in: the dialog, presets, the flow, repairs, guards, Stop, the cap, cost, errors, storage, Save run
+PASS  report       67 s  the report in Chromium: its sections, the PDF's footer on every page, its tables and the challengers' print format, a stopped run's notice, the HTML and ideas files, the downloads and the build brief
+PASS  page        424 s  the page in Chromium: languages, key figures, storage, the comb of 1 to 10 ideas, layout at both projector sizes, the probe line
+
+real	14m50.169s
+user	2m59.860s
+sys	0m50.650s
+
+[exited with code 0]
